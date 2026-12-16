@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Build Your Own AI Health Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#EFF2FB; --bg-soft:#FFFFFF; --ink:#131626; --ink-dim:#4C5268; --ink-faint:#878DA6;
+    --line:rgba(19,22,38,.12); --line-strong:rgba(19,22,38,.22);
+    --sites:#2E6AF0; --script:#DA7A06; --sheets:#0E9E6E; --gemini:#7C47E6; --store:#0C8EAE; --danger:#E5484D; --prompt:#D6336C;
+    --shadow:0 12px 34px rgba(19,22,38,.10); --shadow-sm:0 6px 18px rgba(19,22,38,.08);
+    --blob-alpha:.42; --doodle-alpha:.17; --row-tint:rgba(14,158,110,.14);
+    --code-bg:#0E1230; --code-ink:#E7EAFB;
+    --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+    --pad: clamp(24px, 4.6vw, 84px);
+    box-sizing:border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  :root[data-theme="dark"]{
+    --bg:#07080E; --bg-soft:#0C0E17; --ink:#F4F5FB; --ink-dim:#A7ACC4; --ink-faint:#6A7088;
+    --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.18);
+    --sites:#5B9CFF; --script:#FFC24B; --sheets:#34D9A0; --gemini:#C5A6FF; --store:#49C7E6; --danger:#FF9A9A; --prompt:#FF7AA8;
+    --shadow:0 14px 34px rgba(0,0,0,.45); --shadow-sm:0 6px 18px rgba(0,0,0,.4);
+    --blob-alpha:.22; --doodle-alpha:.22; --row-tint:rgba(52,217,160,.14);
+    --code-bg:#05060D; --code-ink:#E7EAFB;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  html{scroll-padding-top: env(safe-area-inset-top, 0px);}
+  body{font-family:var(--body);color:var(--ink);background:var(--bg);overflow:hidden;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transition:background .4s ease,color .4s ease}
+
+  .art{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .blob{position:absolute;border-radius:50%;filter:blur(64px);opacity:var(--blob-alpha);will-change:transform}
+  .b1{width:46vw;height:46vw;left:-10vw;top:-12vw;background:radial-gradient(circle,var(--gemini),transparent 68%);animation:drift1 30s ease-in-out infinite alternate}
+  .b2{width:42vw;height:42vw;right:-12vw;top:30%;background:radial-gradient(circle,var(--sites),transparent 68%);animation:drift2 34s ease-in-out infinite alternate}
+  .b3{width:40vw;height:40vw;left:-8vw;bottom:-14vw;background:radial-gradient(circle,var(--sheets),transparent 68%);animation:drift3 28s ease-in-out infinite alternate}
+  .b4{width:28vw;height:28vw;right:6vw;bottom:-10vw;background:radial-gradient(circle,var(--script),transparent 70%);opacity:calc(var(--blob-alpha) * .7);animation:drift4 36s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate(7vw,9vh) scale(1.12)}}
+  @keyframes drift2{to{transform:translate(-6vw,-7vh) scale(1.1)}}
+  @keyframes drift3{to{transform:translate(8vw,-6vh) scale(1.08)}}
+  @keyframes drift4{to{transform:translate(-5vw,6vh) scale(1.14)}}
+  .doodle{position:absolute;opacity:var(--doodle-alpha);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;will-change:transform}
+  .d1{top:13%;right:8%;width:60px;color:var(--gemini);animation:floatA 9s ease-in-out infinite}
+  .d2{bottom:15%;left:6%;width:56px;color:var(--sites);animation:floatB 11s ease-in-out infinite}
+  .d3{top:60%;right:12%;width:50px;color:var(--script);animation:floatA 10s ease-in-out infinite .6s}
+  .d4{top:20%;left:9%;width:46px;color:var(--sheets);animation:floatB 12s ease-in-out infinite .4s}
+  @keyframes floatA{50%{transform:translateY(-16px) rotate(7deg)}}
+  @keyframes floatB{50%{transform:translateY(-13px) rotate(-6deg)}}
+  .spark{position:absolute;color:var(--gemini);animation:tw 3.4s ease-in-out infinite}
+  .spark svg{display:block;width:100%;height:100%}
+  @keyframes tw{0%,100%{opacity:.12;transform:scale(.7)}50%{opacity:.7;transform:scale(1.08)}}
+
+  .stage{position:fixed;inset:0;z-index:1;overflow:hidden}
+  .slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+    padding:var(--pad);padding-top:calc(var(--pad) + env(safe-area-inset-top,0px));
+    padding-bottom:calc(var(--pad) + 52px + env(safe-area-inset-bottom,0px));
+    opacity:0;visibility:hidden;pointer-events:none;overflow:auto;transition:opacity .34s ease}
+  .slide.active{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .4s ease}
+  .inner{width:100%;max-width:1140px;margin:0 auto}
+  [data-reveal]{opacity:1}
+
+  h1,h2{font-family:var(--display);font-weight:600;margin:0;line-height:1.02;letter-spacing:-.025em}
+  h3{font-family:var(--display);font-weight:600;margin:0;line-height:1.1;letter-spacing:-.01em}
+  .t-hero{font-size:clamp(2.4rem,6.6vw,5.2rem);font-weight:700}
+  .t-xl{font-size:clamp(2.1rem,5.4vw,3.9rem);font-weight:600}
+  .t-lg{font-size:clamp(1.65rem,3.7vw,2.6rem)}
+  .lead{font-size:clamp(1.04rem,1.85vw,1.4rem);color:var(--ink-dim);line-height:1.55;max-width:60ch;margin:1.3rem 0 0;font-weight:400}
+  .lead b{color:var(--ink);font-weight:600}
+  .section-id{font-family:var(--mono);font-size:.76rem;color:var(--ink-faint);margin-bottom:1.2rem;display:flex;align-items:center;gap:.7em}
+  .section-id .tick{width:22px;height:2px;border-radius:2px}
+  .accent-sites{color:var(--sites)} .accent-script{color:var(--script)} .accent-sheets{color:var(--sheets)} .accent-gemini{color:var(--gemini)}
+  .flow-word{background:linear-gradient(96deg,var(--sites),var(--gemini) 46%,var(--sheets));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+  .grid{display:grid;gap:clamp(14px,2.2vw,24px);margin-top:clamp(1.5rem,2.8vw,2.1rem)}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(2,1fr)}
+  .g5{grid-template-columns:repeat(5,1fr)}
+
+  .panel{position:relative;background:var(--bg-soft);border:1px solid var(--line);border-radius:16px;
+    padding:clamp(16px,2vw,24px);box-shadow:var(--shadow-sm);overflow:hidden}
+  .panel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tick,var(--line-strong))}
+  .panel h3{font-size:clamp(1.06rem,1.8vw,1.4rem);margin-bottom:.45rem}
+  .panel p{margin:0;color:var(--ink-dim);font-size:clamp(.92rem,1.45vw,1.05rem);line-height:1.5}
+  .panel .mono{font-family:var(--mono);font-size:.88em;color:var(--ink-faint)}
+  .panel .step-n{font-family:var(--mono);font-size:.72rem;color:var(--ink-faint);display:block;margin-bottom:.4rem}
+  .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;margin-bottom:.9rem;background:var(--bg);border:1px solid var(--line)}
+  .ic svg{width:24px;height:24px;stroke-width:1.9}
+
+  .steps{display:grid;gap:clamp(10px,1.4vw,14px);margin-top:clamp(1.4rem,2.6vw,1.9rem)}
+  .step{display:flex;gap:18px;align-items:flex-start;background:var(--bg-soft);border:1px solid var(--line);
+    border-radius:15px;padding:13px 18px;box-shadow:var(--shadow-sm)}
+  .step .n{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    font-family:var(--display);font-weight:700;font-size:1rem;color:var(--bg-soft);background:var(--ink)}
+  .step h3{font-size:clamp(1.02rem,1.7vw,1.22rem);margin-bottom:.15rem}
+  .step p{margin:0;color:var(--ink-dim);font-size:clamp(.9rem,1.4vw,1rem);line-height:1.45;max-width:62ch}
+
+  .quote{position:relative;background:var(--bg-soft);border:1px solid var(--line);border-left:4px solid var(--gemini);
+    border-radius:14px;box-shadow:var(--shadow-sm);padding:clamp(18px,2.4vw,28px);margin-top:1.5rem;
+    font-size:clamp(1.02rem,1.8vw,1.26rem);line-height:1.6;color:var(--ink)}
+  .quote .ql{font-family:var(--mono);font-size:.7rem;color:var(--gemini);letter-spacing:.05em;margin-bottom:.8rem}
+
+  .chat{display:grid;gap:12px;margin-top:1.5rem;max-width:640px}
+  .bubble{padding:.82em 1.1em;border-radius:17px;font-size:clamp(.96rem,1.6vw,1.14rem);line-height:1.45;max-width:86%;box-shadow:var(--shadow-sm)}
+  .bubble .who{font-family:var(--mono);font-size:.64rem;opacity:.75;margin-bottom:.35em;display:block;letter-spacing:.04em}
+  .bubble.me{justify-self:end;background:var(--sites);color:#fff;border-bottom-right-radius:5px}
+  .bubble.me .who{color:#fff}
+  .bubble.ai{justify-self:start;background:var(--bg-soft);border:1px solid var(--line);border-bottom-left-radius:5px;color:var(--ink)}
+  .bubble.ai .who{color:var(--gemini);opacity:1}
+  .typing{display:inline-flex;gap:5px;align-items:center;padding:.3em 0}
+  .typing i{width:8px;height:8px;border-radius:50%;background:var(--ink-faint);animation:blink 1.3s infinite}
+  .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+
+  .pipe{display:flex;align-items:center;gap:clamp(8px,1.6vw,16px);flex-wrap:wrap;margin-top:1.7rem}
+  .pipe .node{background:var(--bg-soft);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);
+    padding:.8em 1.1em;font-weight:600;font-family:var(--display);font-size:clamp(1rem,1.7vw,1.2rem)}
+  .pipe .node .sub{font-family:var(--mono);font-weight:400;font-size:.62rem;color:var(--ink-faint);display:block;margin-top:.1em}
+  .pipe .arrow{font-family:var(--mono);font-size:.74rem;color:var(--ink-faint);text-align:center;line-height:1.2}
+  .pipe .arrow b{display:block;color:var(--sites);font-size:1.3rem;font-weight:400}
+
+  /* prompt card */
+  .promptcard{margin-top:clamp(1.2rem,2.2vw,1.6rem)}
+  .pc-head{display:flex;align-items:center;gap:.8em;margin-bottom:.8rem;flex-wrap:wrap}
+  .pc-badge{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;padding:.4em .8em;border-radius:99px;color:#fff;font-weight:500}
+  .pc-picture{font-size:clamp(.9rem,1.5vw,1.06rem);color:var(--ink-dim)}
+  .pc-picture b{color:var(--ink);font-weight:600}
+  .prompt{position:relative;background:var(--code-bg);border-radius:16px;box-shadow:var(--shadow);
+    padding:clamp(18px,2.2vw,26px);padding-right:clamp(52px,6vw,66px)}
+  .prompt .ptext{font-family:var(--mono);font-size:clamp(.82rem,1.35vw,1rem);line-height:1.68;color:var(--code-ink);white-space:pre-wrap;margin:0}
+  .prompt .ptext .ph{color:#FFC24B}
+  .prompt .ptext .em{color:#8FE3C6}
+  .copybtn{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:11px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.08);color:#E7EAFB;display:grid;place-items:center;cursor:pointer;transition:background .18s,transform .1s}
+  .copybtn:hover{background:rgba(255,255,255,.16)}
+  .copybtn:active{transform:scale(.92)}
+  .copybtn svg{width:18px;height:18px;stroke-width:2}
+  .copybtn.done{border-color:var(--sheets);color:#8FE3C6}
+  .pc-why{margin-top:.85rem;font-size:clamp(.9rem,1.4vw,1rem);color:var(--ink-faint);display:flex;gap:.6em;align-items:flex-start}
+  .pc-why svg{width:17px;height:17px;flex:none;margin-top:3px;stroke-width:2;color:var(--script)}
+
+  .tags{display:flex;flex-wrap:wrap;gap:12px;margin-top:1.8rem}
+  .tag{display:inline-flex;align-items:center;gap:.6em;padding:.6em 1.05em;border-radius:99px;border:1px solid var(--line);
+    background:var(--bg-soft);box-shadow:var(--shadow-sm);font-size:.92rem;color:var(--ink-dim)}
+  .tag .d{width:9px;height:9px;border-radius:50%}
+  .legend{display:flex;flex-wrap:wrap;gap:clamp(12px,2vw,22px);margin-top:1.5rem}
+  .legend .li{display:flex;align-items:center;gap:.55em;font-size:clamp(.82rem,1.4vw,.95rem);color:var(--ink-dim)}
+  .legend .sw{width:13px;height:13px;border-radius:4px;flex:none}
+
+  svg.diagram{width:100%;height:auto;display:block;overflow:visible;margin-top:clamp(1.3rem,2.4vw,1.8rem)}
+  .nbox{fill:var(--bg-soft);filter:drop-shadow(0 8px 16px rgba(19,22,38,.08))}
+  :root[data-theme="dark"] .nbox{filter:none}
+  .nlabel{font-family:var(--display);font-weight:600;fill:var(--ink)}
+  .nsub{font-family:var(--mono);fill:var(--ink-faint)}
+  .wire{fill:none;stroke:var(--line-strong);stroke-width:2.5;stroke-linecap:round}
+
+  /* about me */
+  .me{display:flex;gap:clamp(18px,3vw,36px);align-items:center;margin-top:clamp(1.4rem,3vw,2.2rem);flex-wrap:wrap}
+  .me .avatar{flex:none;width:clamp(92px,13vw,128px);height:clamp(92px,13vw,128px);border-radius:26px;
+    background:linear-gradient(140deg,var(--gemini),var(--sites));display:grid;place-items:center;color:#fff;
+    font-family:var(--display);font-weight:700;font-size:clamp(2.2rem,5vw,3.2rem);box-shadow:var(--shadow)}
+  .me .mdetail h3{font-size:clamp(1.5rem,3vw,2.2rem);margin-bottom:.2rem}
+  .me .mdetail .role{color:var(--ink-dim);font-size:clamp(1rem,1.7vw,1.2rem);line-height:1.4}
+  .me .chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:1rem}
+  .me .chip{font-size:.86rem;color:var(--ink-dim);background:var(--bg-soft);border:1px solid var(--line);border-radius:99px;padding:.4em .9em;box-shadow:var(--shadow-sm)}
+
+  .cta{display:inline-flex;align-items:center;gap:.6em;margin-top:2rem;padding:.9em 1.5em;border-radius:14px;
+    font-family:var(--display);font-weight:600;font-size:clamp(1.02rem,1.7vw,1.26rem);color:var(--bg-soft);
+    background:var(--ink);text-decoration:none;box-shadow:var(--shadow);transition:transform .12s ease}
+  .cta:active{transform:scale(.97)}
+  .cta svg{width:1.1em;height:1.1em;stroke-width:2.4}
+
+  .chrome{position:fixed;left:0;right:0;bottom:0;z-index:40;pointer-events:none;
+    padding:0 clamp(18px,3vw,36px) calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:18px;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.74rem;color:var(--ink-faint);letter-spacing:.02em}
+  .brand svg{width:17px;height:17px}
+  .progress{flex:1;height:4px;border-radius:99px;background:var(--line);overflow:hidden;max-width:min(50vw,540px)}
+  .progress>i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--sites),var(--gemini),var(--sheets));transition:width .45s cubic-bezier(.2,.7,.2,1)}
+  .counter{font-family:var(--mono);font-size:.8rem;color:var(--ink-dim);min-width:56px;text-align:right}
+  .counter b{color:var(--ink);font-weight:500}
+  .nav{position:fixed;z-index:41;bottom:calc(48px + env(safe-area-inset-bottom,0px));right:clamp(18px,3vw,36px);display:flex;gap:10px;pointer-events:auto}
+  .nav button,.round-btn{pointer-events:auto;min-width:46px;min-height:46px;border-radius:13px;border:1px solid var(--line);
+    background:var(--bg-soft);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow-sm);transition:border-color .18s,transform .1s}
+  .nav button:hover,.round-btn:hover{border-color:var(--line-strong)}
+  .nav button:active,.round-btn:active{transform:scale(.93)}
+  .nav button:disabled{opacity:.35;cursor:default;box-shadow:none}
+  .nav svg,.round-btn svg{width:19px;height:19px;stroke-width:2.1}
+  .round-btn{position:fixed;z-index:41}
+  #themeBtn{top:calc(18px + env(safe-area-inset-top,0px));left:clamp(18px,3vw,36px)}
+  #notesBtn{top:calc(18px + env(safe-area-inset-top,0px));right:clamp(18px,3vw,36px)}
+  #notesBtn.on{border-color:var(--gemini);color:var(--gemini)}
+  :focus-visible{outline:2px solid var(--sites);outline-offset:3px;border-radius:6px}
+  .notes{position:fixed;z-index:42;left:50%;transform:translateX(-50%) translateY(calc(100% + 120px));opacity:0;
+    bottom:calc(66px + env(safe-area-inset-bottom,0px));width:min(780px,92vw);
+    background:var(--bg-soft);border:1px solid var(--line-strong);border-radius:16px;padding:16px 20px;box-shadow:var(--shadow);transition:transform .34s cubic-bezier(.2,.7,.2,1),opacity .34s}
+  .notes.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .notes .nl{font-family:var(--mono);font-size:.68rem;color:var(--gemini);margin-bottom:7px;letter-spacing:.04em}
+  .notes p{margin:0;font-size:.96rem;color:var(--ink-dim);line-height:1.5}
+  .toast{position:fixed;z-index:44;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(16px);
+    background:var(--ink);color:var(--bg-soft);font-size:.9rem;padding:.6em 1.1em;border-radius:99px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .hint{position:fixed;bottom:calc(60px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:30;
+    font-family:var(--mono);font-size:.72rem;color:var(--ink-faint);background:var(--bg-soft);padding:.5em 1em;border-radius:99px;
+    border:1px solid var(--line);box-shadow:var(--shadow-sm);transition:opacity .5s}
+  .hint.hide{opacity:0;pointer-events:none}
+  .char{display:inline-block;will-change:transform}
+  .sun{display:none} .moon{display:block}
+  :root[data-theme="dark"] .sun{display:block} :root[data-theme="dark"] .moon{display:none}
+
+  @media (max-width:860px){ .g2,.g3,.g4,.g5{grid-template-columns:1fr} #notesBtn{display:none} .d3,.d4{display:none} }
+  @media (prefers-reduced-motion: reduce){ .blob,.doodle,.spark,.typing i{animation:none !important} *{transition-duration:.12s !important} }
+
+  svg [data-node]{transform-box:fill-box;transform-origin:center}
+  .code{background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:clamp(.82rem,1.4vw,1rem);line-height:1.7;
+    white-space:pre;overflow-x:auto;border-radius:16px;padding:clamp(16px,2vw,24px);box-shadow:var(--shadow);margin-top:1.4rem}
+  .code.small{font-size:clamp(.7rem,1.1vw,.84rem);line-height:1.6;margin-top:.5rem}
+  .codelabel{font-family:var(--mono);font-size:.7rem;color:var(--ink-faint);letter-spacing:.05em;margin-top:1.4rem}
+  .minisheet{margin-top:1.5rem;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg-soft);
+    box-shadow:var(--shadow-sm);max-width:760px;font-family:var(--mono);font-size:clamp(.7rem,1.2vw,.86rem)}
+  .minisheet .tr{display:grid;grid-template-columns:.7fr 1.3fr .8fr 2.4fr}
+  .minisheet .tr>span{padding:.65em .9em;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-dim)}
+  .minisheet .tr:last-child>span{border-bottom:0}
+  .minisheet .tr>span:last-child{border-right:0}
+  .minisheet .th>span{background:rgba(14,158,110,.12);color:var(--sheets);font-weight:700}
+  .minisheet .tr.new>span{background:var(--row-tint);color:var(--ink)}
+
+  .annoprompt{background:var(--code-bg);border-radius:18px;box-shadow:var(--shadow);padding:clamp(14px,2vw,22px);margin-top:1.3rem;display:grid;gap:clamp(8px,1.3vw,13px)}
+  .prow{display:grid;grid-template-columns:100px 1fr;gap:16px;align-items:start}
+  .pill{display:inline-block;text-align:center;font-family:var(--mono);font-size:.7rem;font-weight:700;letter-spacing:.06em;padding:.45em .7em;border-radius:99px;color:#fff;background:var(--c)}
+  :root[data-theme="dark"] .pill{color:#0B0D18}
+  .prow .pt{margin:0;font-family:var(--mono);font-size:clamp(.76rem,1.3vw,.94rem);line-height:1.5;color:var(--code-ink)}
+  .prow .why{font-size:.76rem;color:#9AA1C4}
+  .nwbox{background:var(--bg-soft);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-sm);padding:clamp(16px,2.2vw,26px);margin-top:1.4rem;max-width:760px}
+  .nwsent{font-size:clamp(1.05rem,2vw,1.4rem);margin-bottom:1rem;min-height:1.6em;color:var(--ink)}
+  .nwsent .blank{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--gemini);color:var(--gemini);font-weight:700;text-align:center}
+  .nwrow{display:grid;grid-template-columns:96px 1fr 54px;align-items:center;gap:12px;margin:.45rem 0;font-family:var(--mono);font-size:.88rem;color:var(--ink-dim)}
+  .nwtrack{height:16px;border-radius:99px;background:var(--line);overflow:hidden}
+  .nwfill{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--sites),var(--gemini))}
+  .nwrow.top .nwfill{background:linear-gradient(90deg,var(--gemini),var(--sheets))}
+  .nwnote{font-size:.74rem;color:var(--ink-faint);margin-top:.8rem;font-family:var(--mono)}
+  .bline{fill:var(--bg-soft);fill-opacity:.6;stroke:var(--gemini);stroke-width:2.6;stroke-linejoin:round}
+  .bfold{fill:none;stroke:var(--gemini);stroke-opacity:.3;stroke-width:1.6;stroke-linecap:round}
+  .bedge{fill:none;stroke:var(--gemini);stroke-opacity:.5;stroke-width:1.4}
+  .bnode{fill:var(--gemini);transform-box:fill-box;transform-origin:center}
+  .bpulse{fill:var(--sheets)}
+  .memchip{transform-box:fill-box;transform-origin:center}
+  @media (max-width:860px){ .prow{grid-template-columns:1fr;gap:6px} }
+
+  :root{ --teal:#0C8EAE; }
+  :root[data-theme="dark"]{ --teal:#49C7E6; }
+  /* ---- LLM chat screen ---- */
+  .llm{max-width:720px;margin:1.3rem auto 0;background:var(--bg-soft);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .llm.compact{max-width:760px;margin-top:.9rem}
+  .llm-head{display:flex;align-items:center;gap:7px;padding:10px 14px;border-bottom:1px solid var(--line);background:linear-gradient(var(--bg),var(--bg-soft))}
+  .bdot{width:11px;height:11px;border-radius:50%;background:var(--line-strong)}
+  .bdot:nth-child(1){background:#E5705B}.bdot:nth-child(2){background:#E6B25B}.bdot:nth-child(3){background:#5BB97E}
+  .llm-title{font-family:var(--mono);font-size:.72rem;color:var(--ink-faint);margin-left:6px}
+  .llm-head .copybtn.mini{margin-left:auto;position:static;width:30px;height:30px;border-radius:9px}
+  .llm-body{padding:16px 16px 6px;min-height:150px;display:flex;flex-direction:column;gap:10px}
+  .llm.compact .llm-body{min-height:120px}
+  .ub,.ab{max-width:88%;padding:.7em 1em;border-radius:15px;font-size:clamp(.92rem,1.5vw,1.06rem);line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
+  .ub{align-self:flex-end;background:var(--sites);color:#fff;border-bottom-right-radius:4px}
+  .ab{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px;color:var(--ink);font-family:var(--mono);font-size:.92rem}
+  .llm-input{display:flex;align-items:center;gap:8px;margin:6px 14px 14px;padding:.7em 1em;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:44px}
+  .llm-typed{font-size:clamp(.9rem,1.5vw,1.04rem);color:var(--ink);white-space:pre-wrap}
+  .caret{display:inline-block;width:2px;height:1.1em;background:var(--gemini);animation:cbl 1s steps(1) infinite;vertical-align:text-bottom}
+  @keyframes cbl{50%{opacity:0}}
+  .llm-send{margin-left:auto;color:var(--sites);font-size:1.1rem}
+  /* ---- browser mock ---- */
+  .screen{position:relative;aspect-ratio:16/10;height:min(44vh,418px);width:auto;max-width:94vw;margin:.9rem auto 0;background:var(--bg-soft);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+  .screen .bar{position:absolute;top:0;left:0;right:0;height:11%;min-height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--bg);z-index:2}
+  .screen .bar .bdot{width:9px;height:9px}
+  .addr{margin-left:10px;flex:1;max-width:70%;font-family:var(--mono);font-size:.68rem;color:var(--ink-faint);background:var(--bg-soft);border:1px solid var(--line);border-radius:99px;padding:.3em .9em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .scr-body{position:absolute;inset:11% 0 0 0;background:repeating-linear-gradient(0deg,transparent,transparent 23px,var(--line) 23px,var(--line) 24px);opacity:.5}
+  .screen>div:not(.bar):not(.scr-body){position:absolute;font-size:.76rem}
+  .mk-menu{display:flex;gap:2.2%;top:15%;color:var(--ink-dim);font-size:.72rem;z-index:3}
+  .mk-menu .hot{color:var(--sites);font-weight:700}
+  .mk-pop{background:var(--bg-soft);border:1px solid var(--line-strong);border-radius:8px;box-shadow:var(--shadow);padding:5px;z-index:4}
+  .mk-row{padding:.5em .7em;border-radius:6px;color:var(--ink-dim)}
+  .mk-row.hot2{color:var(--script)}
+  .mk-cells .cellrow{display:grid;grid-template-columns:40px 1fr;gap:6px;color:var(--ink-faint)}
+  .mk-cells .cellrow span:first-child{color:var(--ink-faint);font-family:var(--mono)}
+  .mk-cells .cellrow span:last-child{border-bottom:1px solid var(--line);min-height:1.2em;padding-left:6px;color:var(--ink-dim)}
+  .mk-card{background:var(--bg-soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow-sm)}
+  .mk-h{font-weight:700;color:var(--ink);font-size:.86rem;margin-bottom:4px}
+  .mk-p{color:var(--ink-dim);font-size:.76rem}
+  .mk-btn{background:var(--sites);color:#fff;border-radius:9px;padding:.55em .9em;text-align:center;font-weight:600;box-shadow:var(--shadow-sm);z-index:3}
+  .mk-btn.sm{display:inline-block;font-size:.74rem;margin-top:8px;background:var(--sheets)}
+  .mk-key{display:flex;align-items:center;gap:8px;background:var(--code-bg);color:var(--code-ink);border-radius:9px;padding:.5em .8em;z-index:3}
+  .mk-key .mono{font-size:.72rem;flex:1;overflow:hidden;white-space:nowrap}
+  .mk-copy{cursor:default;opacity:.85}
+  .mk-toast{background:var(--ink);color:var(--bg-soft);border-radius:99px;padding:.35em .9em;text-align:center;font-size:.72rem;z-index:5}
+  .mk-rail{display:flex;flex-direction:column;gap:5px;z-index:3}
+  .rl{padding:.45em .6em;border-radius:7px;color:var(--ink-dim);background:var(--bg-soft);border:1px solid var(--line);font-size:.7rem}
+  .rl.hot{color:var(--store);border-color:var(--store);font-weight:700}
+  .mk-panel,.mk-dialog,.mk-box{background:var(--bg-soft);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow);padding:12px 14px;z-index:4}
+  .pp{display:flex;justify-content:space-between;gap:10px;padding:.4em 0;border-bottom:1px solid var(--line);font-size:.74rem;color:var(--ink-dim)}
+  .pv{font-family:var(--mono);color:var(--ink)}
+  .pv.field{min-width:40%;border:1px solid var(--store);border-radius:5px;padding:0 .4em;color:var(--store)}
+  .mk-insert{display:flex;flex-direction:column;gap:5px;background:var(--bg-soft);border:1px solid var(--line);border-radius:10px;padding:6px;z-index:3}
+  .mk-code{font-family:var(--mono);font-size:.68rem;color:var(--ink-dim);background:var(--code-bg);color:var(--code-ink);border-radius:7px;padding:.5em .7em;margin-top:6px;min-height:2.4em;white-space:pre-wrap}
+  .nv{opacity:0;transform:translateY(6px);transition:opacity .3s ease,transform .3s ease}
+  .nv.on{opacity:1;transform:none}
+  .navcursor{position:absolute;left:50%;top:48%;width:22px;height:22px;z-index:10;transition:left .66s cubic-bezier(.45,.05,.2,1),top .66s cubic-bezier(.45,.05,.2,1),transform .12s ease;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+  .navcursor.press{transform:scale(.78)}
+  .navcursor svg{width:100%;height:100%}
+  .ring{position:absolute;left:50%;top:48%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2.5px solid var(--sheets);opacity:0;z-index:9;pointer-events:none}
+  .ring.pulse{animation:ringP .55s ease-out}
+  @keyframes ringP{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.8)}}
+  .cap{text-align:center;color:var(--ink-dim);font-size:clamp(.86rem,1.4vw,1rem);max-width:760px;margin:.7rem auto 0;line-height:1.45}
+  /* ---- phone + email + app mock ---- */
+  .appwrap,.livewrap{display:flex;gap:clamp(18px,3vw,36px);align-items:center;margin-top:clamp(1.2rem,2.6vw,1.9rem);flex-wrap:wrap;justify-content:center}
+  .phone{flex:none;width:300px;max-width:88vw;background:var(--bg-soft);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+  .ph-head{display:flex;align-items:center;gap:8px;padding:12px 16px;font-weight:700;color:#fff;background:linear-gradient(120deg,var(--sheets),var(--teal))}
+  .ph-logo{width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.2);display:grid;place-items:center}
+  .ph-bmi{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .ph-num{font-size:1.8rem;font-weight:800;color:var(--sheets)}
+  .ph-cat{font-size:.8rem;color:var(--sheets);font-weight:600}
+  .ph-gauge{height:8px;width:150px;border-radius:99px;margin-top:5px;background:linear-gradient(90deg,var(--sites) 0 25%,var(--sheets) 25% 55%,var(--script) 55% 78%,var(--danger) 78% 100%);position:relative}
+  .ph-pin{position:absolute;top:-3px;width:3px;height:14px;border-radius:2px;background:var(--ink);left:34%}
+  .ph-chat{padding:14px 16px;display:flex;flex-direction:column;gap:9px;min-height:120px}
+  .pb{max-width:86%;padding:.6em .9em;border-radius:14px;font-size:.88rem;line-height:1.45}
+  .pb.me{align-self:flex-end;background:var(--teal);color:#fff;border-bottom-right-radius:4px}
+  .pb.coach{align-self:flex-start;background:#F0F6F3;border:1px solid var(--line);color:var(--ink);border-bottom-left-radius:4px}
+  :root[data-theme="dark"] .pb.coach{background:var(--bg)}
+  .feat{display:flex;flex-direction:column;gap:12px}
+  .fitem{display:flex;flex-direction:column;background:var(--bg-soft);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow-sm);padding:12px 16px;position:relative;padding-left:34px;max-width:320px}
+  .fitem .fdot{position:absolute;left:14px;top:16px;width:10px;height:10px;border-radius:50%}
+  .fitem b{font-size:.98rem}
+  .fitem span{font-size:.82rem;color:var(--ink-dim)}
+  .email{flex:none;width:330px;max-width:88vw;background:var(--bg-soft);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  .em-head{display:flex;gap:10px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .em-ic{width:34px;height:34px;border-radius:9px;background:var(--store);color:#fff;display:grid;place-items:center;font-size:1rem}
+  .em-sub{font-weight:700;font-size:.9rem}
+  .em-from{font-size:.74rem;color:var(--ink-faint)}
+  .em-body{padding:14px 16px;color:var(--ink-dim);font-size:.9rem;line-height:1.55}
+  @media (max-width:860px){ .mk-menu{font-size:.6rem} .addr{font-size:.6rem} }
+
+  /* black theme as default + deeper palette */
+  :root[data-theme="dark"]{ --bg:#050507; --bg-soft:#0C0E15; --blob-alpha:.12; }
+  .doodle{display:none!important}
+  .word{display:inline-block;white-space:nowrap}
+  .t-hero{font-size:clamp(2.2rem,5.6vw,4.6rem)}
+  #pfield{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  /* question slides */
+  .ask-slide .inner{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(1rem,2.4vw,1.6rem);min-height:72vh;position:relative}
+  .ask-eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.28em;color:var(--store)}
+  .ask-q{font-family:var(--display);font-weight:800;font-size:clamp(2.2rem,6.4vw,4.4rem);line-height:1.04;letter-spacing:-.025em;max-width:17ch;margin:0;
+    text-shadow:0 0 46px rgba(73,199,230,.28)}
+  .ask-hint{display:inline-flex;align-items:center;gap:.55em;font-size:.92rem;color:var(--ink-faint);border:1px solid var(--line);border-radius:99px;padding:.5em 1.1em;background:var(--bg-soft)}
+  .ask-hint .kbd{display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;border:1px solid var(--line-strong);border-radius:7px;font-family:var(--mono);color:var(--ink-dim)}
+  /* scope badge */
+  .scopebar{display:inline-flex;align-items:center;gap:.6em;margin-top:1.3rem;padding:.6em 1.15em;border-radius:99px;
+    background:linear-gradient(90deg,rgba(52,217,160,.16),rgba(73,199,230,.1));border:1px solid rgba(52,217,160,.4);
+    color:var(--ink);font-size:.92rem;font-weight:600;line-height:1.3}
+  .scopebar .sb-ic{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sheets);color:#06120D;font-size:.72rem;flex:none}
+
+  .gintro{position:fixed;inset:0;z-index:60;display:grid;place-items:center;
+    background:radial-gradient(62vw 62vw at 50% 42%,rgba(47,182,200,.16),transparent 60%),var(--bg);
+    transition:opacity .75s ease,transform .75s ease}
+  .gintro.gone{opacity:0;transform:scale(1.06);visibility:hidden;pointer-events:none}
+  .gintro-inner{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.95rem;padding:24px}
+  .gm-badge{width:clamp(96px,15vw,148px)}
+  .gm-emblem{width:100%;height:auto;display:block;filter:drop-shadow(0 0 32px rgba(47,182,200,.4))}
+  .gm-name{font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,3.8vw,2.7rem);letter-spacing:-.01em;color:var(--ink)}
+  .gm-rule{width:min(300px,66vw);height:2px;border-radius:2px;transform:scaleX(1);
+    background:linear-gradient(90deg,transparent,var(--sheets),var(--store),transparent)}
+  .gm-title{font-family:var(--mono);font-size:clamp(.8rem,1.6vw,1rem);letter-spacing:.16em;color:var(--store);text-transform:uppercase}
+  .gm-sub{font-family:var(--mono);font-size:.76rem;color:var(--ink-faint);letter-spacing:.16em}
+  .gm-skip{position:absolute;bottom:26px;right:28px;background:var(--bg-soft);border:1px solid var(--line);color:var(--ink-dim);
+    border-radius:99px;padding:.5em 1.05em;font:inherit;font-size:.8rem;cursor:pointer}
+  .gm-skip:hover{color:var(--ink)}
+  .xsweep{position:fixed;top:0;left:0;height:2px;width:100%;z-index:40;transform:scaleX(0);transform-origin:left;opacity:0;pointer-events:none;
+    background:linear-gradient(90deg,transparent,var(--sheets),var(--store),var(--gemini),transparent)}
+  .brand svg{overflow:visible}
+</style>
+</head>
+<body>
+<div id="gmuIntro" class="gintro">
+  <div class="gintro-inner">
+    <div class="gm-badge"><svg class="gm-emblem" viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="gmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D9A0"/><stop offset=".55" stop-color="#2FB6C8"/><stop offset="1" stop-color="#7C9BF5"/></linearGradient></defs>
+      <path class="gdraw" d="M50 7 L87 28 L87 72 L50 93 L13 72 L13 28 Z" fill="none" stroke="url(#gmg)" stroke-width="3" stroke-linejoin="round"/>
+      <path class="gdraw" d="M50 71 C50 71 29 56 29 42 C29 34 35 30 41 30 C46 30 49 34 50 37 C51 34 54 30 59 30 C65 30 71 34 71 42 C71 56 50 71 50 71 Z" fill="none" stroke="url(#gmg)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      <path class="gdraw" d="M32 49 H44 L47 42 L51 57 L55 49 H68" fill="none" stroke="#EAF6F1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg></div>
+    <div class="gm-name">Gulf Medical University</div>
+    <div class="gm-rule"></div>
+    <div class="gm-title">Build Your Own AI Health Coach</div>
+    <div class="gm-sub">a hands-on workshop &middot; Ajman</div>
+  </div>
+  <button class="gm-skip" id="gmSkip">skip &rsaquo;</button>
+</div>
+<div class="xsweep" id="xsweep"></div>
+
+
+<div class="art" id="art" aria-hidden="true">
+  <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span>
+  <svg class="doodle d1" viewBox="0 0 48 48" stroke="currentColor"><path d="M24 6l3.4 10.6L38 20l-10.6 3.4L24 34l-3.4-10.6L10 20l10.6-3.4z"/><circle cx="39" cy="9" r="2.4"/></svg>
+  <svg class="doodle d2" viewBox="0 0 48 48" stroke="currentColor"><path d="M14 16l-8 8 8 8M34 16l8 8-8 8"/><path d="M28 10l-8 28"/></svg>
+  <svg class="doodle d3" viewBox="0 0 48 48" stroke="currentColor"><path d="M8 30q0-10 10-10h12q10 0 10 10t-10 10H20l-8 6v-6q-4 0-4-10z"/></svg>
+  <svg class="doodle d4" viewBox="0 0 48 48" stroke="currentColor"><rect x="10" y="10" width="28" height="28" rx="4"/><path d="M10 20h28M10 30h28M24 10v28"/></svg>
+</div>
+
+<div class="stage" id="stage">
+
+  <!-- 1 -->
+  <section class="slide" id="s1" data-anim="hero">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--sheets)"></span>Gulf Medical University · a hands-on workshop</div>
+      <h1 class="t-hero" id="heroTitle" data-text="Build your own AI health coach."></h1>
+      <p class="lead" data-reveal>No experience needed. In the next two hours we will go from an idea to a <b>live AI chatbot</b> — a Health Coach that checks your BMI, plans your day, suggests food and exercise, and emails you reminders.</p>
+      <svg class="diagram" id="heroDia" viewBox="0 0 1000 150" aria-label="You ask, the brain replies, memory saves" style="max-width:860px">
+        <path class="wire draw-hero" d="M250 75 H420"/><path class="wire draw-hero" d="M580 75 H750"/>
+        <g class="hnode" data-node><rect class="nbox" x="70" y="34" width="180" height="82" rx="18" stroke="var(--sheets)" stroke-width="1.5"/><text class="nlabel" x="160" y="70" font-size="16" text-anchor="middle">You ask</text><text class="nsub" x="160" y="89" font-size="10" text-anchor="middle">the app</text></g>
+        <g class="hnode" data-node><rect class="nbox" x="410" y="34" width="180" height="82" rx="18" stroke="var(--gemini)" stroke-width="1.5"/><path d="M452 61l3.5 7.5L463 72l-7.5 3.5L452 83l-3.5-7.5L441 72l7.5-3.5z" fill="var(--gemini)"/><text class="nlabel" x="500" y="70" font-size="16" text-anchor="middle">AI replies</text><text class="nsub" x="500" y="89" font-size="10" text-anchor="middle">the brain</text></g>
+        <g class="hnode" data-node><rect class="nbox" x="750" y="34" width="180" height="82" rx="18" stroke="var(--store)" stroke-width="1.5"/><text class="nlabel" x="840" y="70" font-size="16" text-anchor="middle">It remembers</text><text class="nsub" x="840" y="89" font-size="10" text-anchor="middle">&amp; reminds</text></g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ASK -->
+  <section class="slide ask-slide" id="s2" data-anim="reveal">
+    <div class="inner ask">
+      <div class="ask-eyebrow" data-reveal>QUESTION 1</div>
+      <h2 class="ask-q" data-reveal>What is a chatbot?</h2>
+      <div class="ask-hint" data-reveal><span class="kbd">→</span> press for the answer</div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" id="s3" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--sites)"></span>Basics · start here</div>
+      <h2 class="t-lg" data-reveal>First: what is a chatbot?</h2>
+      <p class="lead" data-reveal>A <b>chatbot</b> is a program you talk to in a chat window. The simplest ones are like a <b>menu</b>: they only know fixed answers that someone typed in advance.</p>
+      <div class="grid g2">
+        <div class="panel" data-reveal style="--tick:var(--sites)"><h3>You press a button</h3><p>“Check order status”, “Talk to support”. You can only pick from what is offered.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--ink)"><h3>It gives a fixed reply</h3><p>If your question is not on the menu, it cannot help. It does not really understand you.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASK -->
+  <section class="slide ask-slide" id="s4" data-anim="reveal">
+    <div class="inner ask">
+      <div class="ask-eyebrow" data-reveal>QUESTION 2</div>
+      <h2 class="ask-q" data-reveal>What makes it an <span class="flow-word">AI</span> chatbot?</h2>
+      <div class="ask-hint" data-reveal><span class="kbd">→</span> press for the answer</div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide" id="s5" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--gemini)"></span>Basics · the big difference</div>
+      <h2 class="t-lg" data-reveal>An AI chatbot understands and writes.</h2>
+      <p class="lead" data-reveal>An <b>AI chatbot</b> uses a Large Language Model (an <b>LLM</b>). You can type anything in your own words, and it writes a fresh answer — it is not picking from a fixed menu.</p>
+      <div class="grid g2">
+        <div class="panel" data-reveal style="--tick:var(--ink)"><h3>Old chatbot</h3><p>Fixed menu · same answers · no understanding · breaks on anything new.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--gemini)"><h3>AI chatbot</h3><p>Open conversation · understands your words · writes new answers · handles surprises.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide" id="s6" data-anim="llm1">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--gemini)"></span>See it for yourself</div>
+      <h2 class="t-lg" data-reveal>Watch an AI turn words into an answer.</h2>
+      <div class="llm" id="llm1" data-reveal>
+        <div class="llm-head"><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span><span class="llm-title">AI chat</span></div>
+        <div class="llm-body"></div>
+        <div class="llm-input"><span class="llm-typed"></span><span class="caret"></span><span class="llm-send">➤</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASK -->
+  <section class="slide ask-slide" id="s7" data-anim="reveal">
+    <div class="inner ask">
+      <div class="ask-eyebrow" data-reveal>QUESTION 3</div>
+      <h2 class="ask-q" data-reveal>What will we build today?</h2>
+      <div class="ask-hint" data-reveal><span class="kbd">→</span> press for the answer</div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide" id="s8" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--sheets)"></span>Where we're headed</div>
+      <h2 class="t-xl" data-reveal>Our app: <span class="flow-word">Health Coach.</span></h2>
+      <p class="lead" data-reveal>You enter your height and weight; it finds your BMI, then suggests a daily routine, protein, food for your taste and country, and exercise — and it can email you reminders.</p>
+      <div class="grid g4">
+        <div class="panel" data-reveal style="--tick:var(--teal)"><h3>Checks your BMI</h3><p>Instant, with a clear healthy range.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--sheets)"><h3>Plans your food</h3><p>Meals that fit your taste and nationality.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--sites)"><h3>Suggests exercise</h3><p>Easy moves to start this week.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--store)"><h3>Emails reminders</h3><p>A daily nudge to keep going.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASK -->
+  <section class="slide ask-slide" id="s9" data-anim="reveal">
+    <div class="inner ask">
+      <div class="ask-eyebrow" data-reveal>QUESTION 4</div>
+      <h2 class="ask-q" data-reveal>What is a prompt?</h2>
+      <div class="ask-hint" data-reveal><span class="kbd">→</span> press for the answer</div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide" id="s10" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--prompt)"></span>Basics · the key skill</div>
+      <h2 class="t-hero" data-reveal>A prompt is just<br><span class="flow-word">clear instructions</span> for the AI.</h2>
+      <p class="lead" data-reveal>A <b>prompt</b> is what you type to the AI. Tell a taxi “somewhere nice” and who knows where you land. Give the exact address and you arrive. The AI is the same — <b>clear words in, useful answer out</b>. Writing prompts well is called <b>prompt engineering</b>.</p>
+    </div>
+  </section>
+
+  <!-- ASK -->
+  <section class="slide ask-slide" id="s11" data-anim="reveal">
+    <div class="inner ask">
+      <div class="ask-eyebrow" data-reveal>QUESTION 5</div>
+      <h2 class="ask-q" data-reveal>What is prompt engineering?</h2>
+      <div class="ask-hint" data-reveal><span class="kbd">→</span> press for the answer</div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide" id="s12" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--prompt)"></span>How to write a better prompt</div>
+      <h2 class="t-lg" data-reveal>Five parts turn a weak prompt into a strong one.</h2>
+      <div class="annoprompt">
+        <div class="prow" data-reveal><span class="pill" style="--c:var(--sites)">ROLE</span><div><p class="pt">You are a friendly health coach for teenagers.</p><span class="why">Who should the AI be?</span></div></div>
+        <div class="prow" data-reveal><span class="pill" style="--c:var(--gemini)">TASK</span><div><p class="pt">Suggest a simple daily routine.</p><span class="why">What should it do?</span></div></div>
+        <div class="prow" data-reveal><span class="pill" style="--c:var(--sheets)">CONTEXT</span><div><p class="pt">I am 16, Emirati, vegetarian, and my BMI is 21.</p><span class="why">What should it know?</span></div></div>
+        <div class="prow" data-reveal><span class="pill" style="--c:var(--danger)">RULES</span><div><p class="pt">No crash diets. This is not medical advice.</p><span class="why">What must it never do?</span></div></div>
+        <div class="prow" data-reveal><span class="pill" style="--c:var(--script)">FORMAT</span><div><p class="pt">Answer in 3 short bullet points.</p><span class="why">How should it look?</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASK -->
+  <section class="slide ask-slide" id="s13" data-anim="reveal">
+    <div class="inner ask">
+      <div class="ask-eyebrow" data-reveal>QUESTION 6</div>
+      <h2 class="ask-q" data-reveal>What is an AI chatbot made of?</h2>
+      <div class="ask-hint" data-reveal><span class="kbd">→</span> press for the answer</div>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide" id="s14" data-anim="draw">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--sites)"></span>The parts of an AI chatbot</div>
+      <h2 class="t-lg" data-reveal>A chatbot is built like a human body.</h2>
+      <svg class="diagram" id="bodyDia" viewBox="0 0 1000 450" aria-label="Chatbot parts matched to body parts" style="max-width:900px">
+        <g data-node><path d="M440 150 L404 250 L398 330" fill="none" stroke="var(--line-strong)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><path d="M560 150 L596 250 L602 330" fill="none" stroke="var(--line-strong)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><path d="M474 300 L466 430" fill="none" stroke="var(--line-strong)" stroke-width="28" stroke-linecap="round"/><path d="M526 300 L534 430" fill="none" stroke="var(--line-strong)" stroke-width="28" stroke-linecap="round"/><path d="M440 146 Q500 132 560 146 L572 272 Q572 304 540 304 L460 304 Q428 304 428 272 Z" fill="var(--bg-soft)" stroke="var(--line-strong)" stroke-width="2"/><rect x="486" y="116" width="28" height="26" rx="6" fill="var(--bg-soft)" stroke="var(--line-strong)" stroke-width="2"/><circle cx="500" cy="78" r="46" fill="var(--bg-soft)" stroke="var(--line-strong)" stroke-width="2"/></g>
+        <path class="dwire" d="M310 80 C405.0 80 405.0 78 500 78" fill="none" stroke="var(--gemini)" stroke-width="2.2" stroke-linecap="round"/><path class="dwire" d="M310 170 C395.0 170 395.0 110 480 110" fill="none" stroke="var(--store)" stroke-width="2.2" stroke-linecap="round"/><path class="dwire" d="M690 170 C625.0 170 625.0 250 560 250" fill="none" stroke="var(--script)" stroke-width="2.2" stroke-linecap="round"/><path class="dwire" d="M690 260 C625.0 260 625.0 290 560 290" fill="none" stroke="var(--sheets)" stroke-width="2.2" stroke-linecap="round"/><g data-node><rect class="nbox" x="60" y="46" width="250" height="68" rx="16" stroke="var(--gemini)" stroke-width="1.6"/><text class="nlabel" x="78" y="74" font-size="15">The brain</text><text class="nsub" x="78" y="96" font-size="12" style="fill:var(--gemini)">= LLM (Gemini / Groq)</text></g><circle data-node cx="310" cy="80" r="6" fill="var(--gemini)"/><g data-node><rect class="nbox" x="60" y="136" width="250" height="68" rx="16" stroke="var(--store)" stroke-width="1.6"/><text class="nlabel" x="78" y="164" font-size="15">Nerves &amp; key</text><text class="nsub" x="78" y="186" font-size="12" style="fill:var(--store)">= API connection</text></g><circle data-node cx="310" cy="170" r="6" fill="var(--store)"/><g data-node><rect class="nbox" x="690" y="136" width="250" height="68" rx="16" stroke="var(--script)" stroke-width="1.6"/><text class="nlabel" x="708" y="164" font-size="15">Spinal cord</text><text class="nsub" x="708" y="186" font-size="12" style="fill:var(--script)">= Apps Script</text></g><circle data-node cx="690" cy="170" r="6" fill="var(--script)"/><g data-node><rect class="nbox" x="690" y="226" width="250" height="68" rx="16" stroke="var(--sheets)" stroke-width="1.6"/><text class="nlabel" x="708" y="254" font-size="15">Memory</text><text class="nsub" x="708" y="276" font-size="12" style="fill:var(--sheets)">= Google Sheet</text></g><circle data-node cx="690" cy="260" r="6" fill="var(--sheets)"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide" id="s15" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--script)"></span>Part #3 · the spinal cord</div>
+      <h2 class="t-lg" data-reveal>The back end is Google Apps Script.</h2>
+      <p class="lead" data-reveal>The spinal cord carries signals between the brain and the body. <b>Apps Script</b> does the same for our app: it is free code inside your Google account, with no server to rent. It has four jobs:</p>
+      <div class="code" data-reveal>function doPost(e) {
+  // 1. receive the message from the screen
+  // 2. read the Sheet (memory) and work out the BMI
+  // 3. ask the brain (the LLM)
+  // 4. save the chat and send the reply back
+}</div>
+    </div>
+  </section>
+
+  <!-- ASK -->
+  <section class="slide ask-slide" id="s16" data-anim="reveal">
+    <div class="inner ask">
+      <div class="ask-eyebrow" data-reveal>QUESTION 7</div>
+      <h2 class="ask-q" data-reveal>What is the brain?</h2>
+      <div class="ask-hint" data-reveal><span class="kbd">→</span> press for the answer</div>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide" id="s17" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--gemini)"></span>Part #1 · the brain</div>
+      <h2 class="t-lg" data-reveal>The brain is the LLM.</h2>
+      <p class="lead" data-reveal><b>LLM</b> means Large Language Model. It has read a huge amount of text and learned how language works, so it can understand your question and write an answer. We will use a <b>free</b> one: <b>Gemini</b> (from Google AI Studio) or <b>Groq</b>.</p>
+      <div class="grid g3">
+        <div class="panel" data-reveal style="--tick:var(--gemini)"><h3>It thinks in words</h3><p>It predicts the most likely next words to form a helpful reply.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--sites)"><h3>It is already trained</h3><p>Companies trained it. We just give it good instructions.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--sheets)"><h3>It is free to start</h3><p>Google AI Studio and Groq both give a free key.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 0 -->
+  <section class="slide" id="s18" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--gemini)"></span>The brain · the models you already know</div>
+      <h2 class="t-lg" data-reveal>One idea, many brands of brain.</h2>
+      <div class="grid g3">
+        <div class="panel" data-reveal style="--tick:var(--gemini)"><h3>ChatGPT</h3><p>By OpenAI. The one most people have tried, and the most used in the world.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--sites)"><h3>Gemini</h3><p>By Google. The free brain we use today, created in Google AI Studio.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--prompt)"><h3>Claude</h3><p>By Anthropic. Known for careful, thoughtful answers.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--store)"><h3>Grok</h3><p>By xAI. Lives inside the X (Twitter) app.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--sheets)"><h3>Meta AI / Llama</h3><p>By Meta. Free in WhatsApp and Instagram; Llama is open for anyone to use.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--script)"><h3>DeepSeek</h3><p>A low-cost, open model from China that made big news.</p></div>
+      </div>
+      <p class="lead" data-reveal style="font-size:1.0rem">Different brains, same idea. Many are free to try, and our app can plug into any of them by changing one line.</p>
+    </div>
+  </section>
+
+  <!-- ASK -->
+  <section class="slide ask-slide" id="s19" data-anim="reveal">
+    <div class="inner ask">
+      <div class="ask-eyebrow" data-reveal>QUESTION 8</div>
+      <h2 class="ask-q" data-reveal>What is the memory?</h2>
+      <div class="ask-hint" data-reveal><span class="kbd">→</span> press for the answer</div>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide" id="s20" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--sheets)"></span>Part #2 · memory</div>
+      <h2 class="t-lg" data-reveal>Memory is a database. Ours is a Google Sheet.</h2>
+      <p class="lead" data-reveal>The brain forgets everything between messages. To remember a person — their BMI, their plan, the chat — we save it. A real company uses a big <b>database</b>; for learning, a <b>Google Sheet</b> is a perfect prototype.</p>
+      <div class="minisheet" data-reveal>
+        <div class="tr th"><span>Name</span><span>Nationality</span><span>BMI</span><span>Goal</span></div>
+        <div class="tr"><span>Sara</span><span>Emirati</span><span>21.3</span><span>more energy</span></div>
+        <div class="tr new"><span>Omar</span><span>Indian</span><span>26.1</span><span>be more active</span></div>
+      </div>
+      <p class="lead" data-reveal style="font-size:1.0rem">One row per person. The chat is saved in a second tab, one row per message.</p>
+    </div>
+  </section>
+
+  <!-- 0 -->
+  <section class="slide" id="s21" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--sheets)"></span>Memory · beyond the Sheet</div>
+      <h2 class="t-lg" data-reveal>A Sheet is our training wheels. Real apps use a database.</h2>
+      <p class="lead" data-reveal>We use a Google Sheet because you can <b>see</b> the memory fill up. This Sheet-and-Apps-Script method is made for <b>school and small projects</b> — not for large, commercial apps with millions of users. Those grow into a real database.</p>
+      <div class="grid g3">
+        <div class="panel" data-reveal style="--tick:var(--sheets)"><h3>Easy databases</h3><p>Firebase and Supabase — app databases that are still beginner-friendly.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--sites)"><h3>Spreadsheet-style</h3><p>Airtable — looks like a sheet, works like a database.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--script)"><h3>Professional</h3><p>MySQL, PostgreSQL, MongoDB — what large companies run on.</p></div>
+      </div>
+      <p class="lead" data-reveal style="font-size:.95rem;color:var(--ink-dim)">For the curious: AI apps also use <b>vector databases</b> (like Pinecone) that store <i>meaning</i>, so the AI can recall the right facts.</p>
+      <div class="scopebar" data-reveal><span class="sb-ic">✔</span>Great for school &amp; small projects — not large-scale commercial production</div>
+
+    </div>
+  </section>
+
+  <!-- ASK -->
+  <section class="slide ask-slide" id="s22" data-anim="reveal">
+    <div class="inner ask">
+      <div class="ask-eyebrow" data-reveal>QUESTION 9</div>
+      <h2 class="ask-q" data-reveal>What is an API key?</h2>
+      <div class="ask-hint" data-reveal><span class="kbd">→</span> press for the answer</div>
+    </div>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide" id="s23" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--store)"></span>Part #4 · nerves and the key</div>
+      <h2 class="t-lg" data-reveal>The API is the nerves. The key is the password.</h2>
+      <p class="lead" data-reveal>An <b>API</b> is how two programs talk — nerves carrying a request to the brain and the reply back. To use the brain you need an <b>API key</b>: a secret password that says “this request is allowed”.</p>
+      <div class="grid g2">
+        <div class="panel" data-reveal style="--tick:var(--store)"><h3>What a key looks like</h3><p>A long secret string like <span class="mono">AIza··········</span>. You get it free in one click.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--danger)"><h3>Keep it secret</h3><p>The key lives in Script Properties on the server — never on the web page, never in a shared prompt.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 18 -->
+  <section class="slide" id="s24" data-anim="flow">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--sites)"></span>Let's watch it all work together</div>
+      <h2 class="t-lg" data-reveal>Follow one question through the body.</h2>
+      <svg class="diagram" id="flowDia" viewBox="0 0 1000 290" aria-label="A question goes from the screen to Apps Script, to the brain, and the chat is saved" style="max-width:980px">
+        <path class="wire" d="M232 150 H404"/><path class="wire" d="M592 150 H748"/><path id="flowPath" d="M150 150 H500 H852" fill="none" stroke="none"/>
+        <rect class="nbox" x="62" y="96" width="170" height="108" rx="18" stroke="var(--sites)" stroke-width="1.6"/><text class="nlabel" x="147" y="142" font-size="15" text-anchor="middle">You ask</text><text class="nsub" x="147" y="164" font-size="10.5" text-anchor="middle">“breakfast idea?”</text>
+        <rect class="nbox" x="404" y="96" width="188" height="108" rx="18" stroke="var(--script)" stroke-width="1.6"/><text class="nlabel" x="498" y="146" font-size="15" text-anchor="middle">Apps Script</text><text class="nsub" x="498" y="168" font-size="10" text-anchor="middle">asks the brain</text>
+        <g><rect class="nbox" x="748" y="82" width="188" height="136" rx="16" stroke="var(--sheets)" stroke-width="1.6"/><path d="M748 114h188M842 82v136" stroke="var(--line)" stroke-width="1"/><text class="nsub" x="795" y="104" font-size="9" text-anchor="middle" fill="var(--sheets)">TIME</text><text class="nsub" x="889" y="104" font-size="9" text-anchor="middle" fill="var(--sheets)">ROLE</text><g id="sheetRow" opacity="0"><rect x="750" y="116" width="184" height="26" fill="var(--row-tint)"/><text x="795" y="133" font-size="9" text-anchor="middle" fill="var(--ink-dim)">08:10</text><text x="889" y="133" font-size="9" text-anchor="middle" fill="var(--ink)">you</text></g></g>
+        <g id="packet" opacity="0"><rect x="-26" y="-15" width="52" height="30" rx="9" fill="var(--sites)"/><path d="M-8 0h16M-8 -5h16M-8 5h10" stroke="var(--bg-soft)" stroke-width="2" stroke-linecap="round"/></g>
+      </svg>
+      <p class="lead" data-reveal>Screen → back end → brain → back to you, and saved to the Sheet. All in a few seconds.</p>
+    </div>
+  </section>
+
+  <!-- ASK -->
+  <section class="slide ask-slide" id="s25" data-anim="reveal">
+    <div class="inner ask">
+      <div class="ask-eyebrow" data-reveal>QUESTION 10</div>
+      <h2 class="ask-q" data-reveal>How do we build it, for real?</h2>
+      <div class="ask-hint" data-reveal><span class="kbd">→</span> press for the answer</div>
+    </div>
+  </section>
+
+  <!-- 19 -->
+  <section class="slide" id="s26" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--script)"></span>Now we build it · live, together</div>
+      <h2 class="t-lg" data-reveal>Six steps from empty Sheet to live app.</h2>
+      <div class="steps" style="margin-top:1rem;grid-template-columns:1fr 1fr">
+        <div class="step" data-reveal><span class="n">1</span><div><h3>Open the code editor</h3><p>Google Sheet → Extensions → Apps Script. Paste the back end.</p></div></div>
+        <div class="step" data-reveal><span class="n">2</span><div><h3>Get the brain key</h3><p>Create a free Gemini key in Google AI Studio.</p></div></div>
+        <div class="step" data-reveal><span class="n">3</span><div><h3>Add the key safely</h3><p>Script Properties → GEMINI_KEY. Run setupSheets.</p></div></div>
+        <div class="step" data-reveal><span class="n">4</span><div><h3>Publish the back end</h3><p>Deploy as a Web app and copy the /exec link.</p></div></div>
+        <div class="step" data-reveal><span class="n">5</span><div><h3>Build the face</h3><p>Paste the front end, add your link, publish on Sites or GitHub.</p></div></div>
+        <div class="step" data-reveal><span class="n">6</span><div><h3>Go live</h3><p>Try it, then turn on the daily email reminder.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 20 -->
+  <section class="slide" id="s27" data-anim="navA">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--sheets)"></span>Step 1 · open the code editor</div>
+      <h2 class="t-lg" data-reveal>From your Sheet, open Apps Script.</h2>
+      <div class="screen" id="scrA">
+        <div class="bar"><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span><span class="addr">docs.google.com/spreadsheets</span></div>
+        <div class="scr-body"></div>
+        <div class="mk-menu" style="left:6%;top:15%;width:88%;"><span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Data</span><span>Tools</span><span class="hot" id="navA_ext">Extensions</span><span>Help</span></div>
+        <div class="mk-pop nv" id="navA_pop" style="left:60%;top:25%;width:30%;"><div class="mk-row">Macros</div><div class="mk-row hot2" id="navA_as"><b>&lt;/&gt; Apps Script</b></div><div class="mk-row">Add-ons</div></div>
+        <div class="mk-cells" style="left:6%;top:34%;width:88%;"><div class="cellrow"><span>A1</span><span>Health Coach data</span></div><div class="cellrow"><span></span><span></span></div><div class="cellrow"><span></span><span></span></div></div>        <span class="navcursor"><svg viewBox="0 0 24 24"><path d="M4 2l16 9-6.5 1.8L10 20z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg></span>
+        <span class="ring"></span>
+      </div>
+      <p class="cap" data-reveal>Extensions → Apps Script. Then delete the sample and paste the back end code.</p>
+
+    </div>
+  </section>
+
+  <!-- 21 -->
+  <section class="slide" id="s28" data-anim="navB">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--gemini)"></span>Step 2 · get the brain key</div>
+      <h2 class="t-lg" data-reveal>Create a free Gemini key.</h2>
+      <div class="screen" id="scrB">
+        <div class="bar"><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span><span class="addr">aistudio.google.com/apikey</span></div>
+        <div class="scr-body"></div>
+        <div class="mk-card" style="left:26%;top:20%;width:48%;"><div class="mk-h">API keys</div><div class="mk-p">Create a free key to use Gemini.</div></div>
+        <div class="mk-btn hot" id="navB_create" style="left:34%;top:46%;width:32%;">+ Create API key</div>
+        <div class="mk-key nv" id="navB_key" style="left:24%;top:62%;width:52%;"><span class="mono">AIza············8kQ</span><span class="mk-copy" id="navB_copy">⧉</span></div>
+        <div class="mk-toast nv" id="navB_toast" style="left:40%;top:82%;width:20%;">Copied!</div>        <span class="navcursor"><svg viewBox="0 0 24 24"><path d="M4 2l16 9-6.5 1.8L10 20z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg></span>
+        <span class="ring"></span>
+      </div>
+      <p class="cap" data-reveal>Create the key, then copy it. (Groq is the same idea at console.groq.com/keys.)</p>
+
+    </div>
+  </section>
+
+  <!-- 22 -->
+  <section class="slide" id="s29" data-anim="navC">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--store)"></span>Step 3 · add the key safely</div>
+      <h2 class="t-lg" data-reveal>Put the key in Script Properties — never on the page.</h2>
+      <div class="screen" id="scrC">
+        <div class="bar"><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span><span class="addr">script.google.com</span></div>
+        <div class="scr-body"></div>
+        <div class="mk-rail" style="left:4%;top:15%;width:20%;"><div class="rl">&lt;/&gt; Editor</div><div class="rl">▦ Triggers</div><div class="rl hot" id="navC_gear">⚙ Project Settings</div></div>
+        <div class="mk-panel nv" id="navC_panel" style="left:28%;top:18%;width:68%;"><div class="mk-h">Script properties</div><div class="pp"><span>AI_PROVIDER</span><span class="pv">gemini</span></div><div class="pp"><span>GEMINI_KEY</span><span class="pv field" id="navC_field">&nbsp;</span></div><div class="mk-btn sm hot2" id="navC_save">Save script properties</div></div>        <span class="navcursor"><svg viewBox="0 0 24 24"><path d="M4 2l16 9-6.5 1.8L10 20z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg></span>
+        <span class="ring"></span>
+      </div>
+      <p class="cap" data-reveal>Project Settings → Script properties. Also run setupSheets once to make the tabs.</p>
+
+    </div>
+  </section>
+
+  <!-- 23 -->
+  <section class="slide" id="s30" data-anim="navD">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--script)"></span>Step 4 · publish the back end</div>
+      <h2 class="t-lg" data-reveal>Deploy it as a web app and copy the link.</h2>
+      <div class="screen" id="scrD">
+        <div class="bar"><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span><span class="addr">script.google.com</span></div>
+        <div class="scr-body"></div>
+        <div class="mk-btn hot" id="navD_deploy" style="left:80%;top:13%;width:16%;">Deploy ▾</div>
+        <div class="mk-dialog nv" id="navD_dialog" style="left:24%;top:26%;width:52%;"><div class="mk-h">New deployment — Web app</div><div class="pp"><span>Execute as</span><span class="pv">Me</span></div><div class="pp"><span>Who has access</span><span class="pv">Anyone</span></div><div class="mk-btn sm hot2" id="navD_go">Deploy</div></div>
+        <div class="mk-key nv" id="navD_url" style="left:22%;top:68%;width:56%;"><span class="mono">https://script.google.com/…/exec</span><span class="mk-copy" id="navD_copy">⧉</span></div>
+        <div class="mk-toast nv" id="navD_toast" style="left:42%;top:84%;width:18%;">Link copied!</div>        <span class="navcursor"><svg viewBox="0 0 24 24"><path d="M4 2l16 9-6.5 1.8L10 20z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg></span>
+        <span class="ring"></span>
+      </div>
+      <p class="cap" data-reveal>Deploy → New deployment → Web app → Execute as Me, access Anyone. Copy the /exec link.</p>
+
+    </div>
+  </section>
+
+  <!-- 24 -->
+  <section class="slide" id="s31" data-anim="navE">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--sites)"></span>Step 5 · build the face</div>
+      <h2 class="t-lg" data-reveal>Put the screen online with Google Sites.</h2>
+      <div class="screen" id="scrE">
+        <div class="bar"><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span><span class="addr">sites.google.com</span></div>
+        <div class="scr-body"></div>
+        <div class="mk-btn hot" id="navE_pub" style="left:82%;top:12%;width:15%;">Publish</div>
+        <div class="mk-insert" style="left:72%;top:24%;width:24%;"><div class="rl">▭ Text box</div><div class="rl hot" id="navE_embed">◇ Embed</div><div class="rl">🖼 Image</div></div>
+        <div class="mk-box nv" id="navE_box" style="left:10%;top:30%;width:56%;"><div class="mk-h">Embed — paste code</div><div class="mk-code" id="navE_typed"></div></div>
+        <div class="mk-toast nv" id="navE_toast" style="left:40%;top:86%;width:20%;">Published!</div>        <span class="navcursor"><svg viewBox="0 0 24 24"><path d="M4 2l16 9-6.5 1.8L10 20z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg></span>
+        <span class="ring"></span>
+      </div>
+      <p class="cap" data-reveal>First paste your /exec link into API_URL in the front end. Sites: Insert → Embed → Publish. (Or GitHub Pages for a voiceover.)</p>
+
+    </div>
+  </section>
+
+  <!-- 25 -->
+  <section class="slide" id="s32" data-anim="live">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--teal)"></span>Step 6 · it is alive</div>
+      <h2 class="t-lg" data-reveal>Your Health Coach is live.</h2>
+      <div class="livewrap">
+        <div class="phone" id="livePhone">
+          <div class="ph-head"><span class="ph-logo">♥</span> Health Coach</div>
+          <div class="ph-chat">
+            <div class="pb me" id="lb1">Give me a quick dinner idea.</div>
+            <div class="pb coach" id="lb2"></div>
+          </div>
+        </div>
+        <div class="email" id="liveEmail">
+          <div class="em-head"><span class="em-ic">✉</span><div><div class="em-sub">Your Health Coach reminder for today</div><div class="em-from">to you · 7:00 AM</div></div></div>
+          <div class="em-body">Hi Sara, here is your plan for today: a morning stretch, a short walk after lunch, and a veg-and-bean dinner. Small steps add up — you have got this!</div>
+        </div>
+      </div>
+      <p class="lead" data-reveal style="font-size:1.0rem">Turn on reminders by running <span class="mono">installDailyReminder</span> once.</p>
+    </div>
+  </section>
+
+  <!-- 26 -->
+  <section class="slide" id="s33" data-anim="llm3">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--prompt)"></span>Your shortcut · the ready-to-run prompt</div>
+      <h2 class="t-lg" data-reveal>One prompt builds the whole app.</h2>
+      <p class="lead" data-reveal style="margin-bottom:.4rem">Paste this into a free AI to generate the code. I will share it and the finished code as a link.</p>
+      <div class="llm compact" id="llm3" data-reveal>
+        <div class="llm-head"><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span><span class="llm-title">build with AI</span><button class="copybtn mini" aria-label="Copy prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+        <div class="llm-body"></div>
+        <div class="llm-input"><span class="llm-typed"></span><span class="caret"></span><span class="llm-send">➤</span></div>
+        <p class="ptext" hidden>You are a senior Google Apps Script developer. Build a web app called Health Coach. A person enters name, email, age, nationality, food taste, height and weight. The Apps Script back end calculates BMI, saves the profile and chat to a Google Sheet (memory), and calls a free LLM (Gemini via Google AI Studio, key in Script Properties) to suggest a daily routine, protein intake, foods that fit their nationality and taste, and easy exercises. Add an email reminder using a time-based trigger. Give me two files: Code.gs and a single-file index.html with a live BMI gauge and a chat. Keep it beginner-friendly, keep the API key in Script Properties, and add a clear "not medical advice" note.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 27 -->
+  <section class="slide" id="s34" data-anim="reveal">
+    <div class="inner">
+      <div class="section-id" data-reveal><span class="tick" style="background:var(--danger)"></span>The part that really matters</div>
+      <h2 class="t-lg" data-reveal>Build it with care.</h2>
+      <div class="grid g4">
+        <div class="panel" data-reveal style="--tick:var(--danger)"><h3>Not medical advice</h3><p>Health Coach gives general wellness tips. For any real concern, see a doctor or dietitian.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--gemini)"><h3>AI can be wrong</h3><p>It sounds confident even when mistaken. Check important facts.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--sheets)"><h3>Respect privacy</h3><p>Never type someone else's health details. Store only what you need.</p></div>
+        <div class="panel" data-reveal style="--tick:var(--store)"><h3>Guard your key</h3><p>Keys live in Script Properties, never on the page or in a shared prompt.</p></div>
+      </div>
+      <p class="lead" data-reveal style="font-size:.98rem">Be kind in your wording: a health app should encourage healthy habits, never shame anyone.</p>
+    </div>
+  </section>
+
+  <!-- 28 -->
+  <section class="slide" id="s35" data-anim="reveal">
+    <div class="inner">
+      <div style="text-align:center">
+      <h2 class="t-hero" data-reveal>You took an idea<br><span class="flow-word">all the way to live.</span></h2>
+      <p class="lead" data-reveal style="margin-left:auto;margin-right:auto">A brain (LLM), memory (Sheet), a back end (Apps Script) and a key — wired together, visualized, and launched. Pick one healthy habit you care about and build the next one.</p>
+      <div style="display:flex;justify-content:center" data-reveal><div class="scopebar" data-reveal><span class="sb-ic">✔</span>Perfect for school &amp; small projects — your springboard into AI</div></div>
+      <div data-reveal><span class="cta">Go build something that helps
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      <p data-reveal style="margin-top:2.2rem;font-family:var(--mono);font-size:.8rem;color:var(--ink-faint)">Gulf Medical University · Build Your Own AI Health Coach · Salsabeel K. P.</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="chrome">
+  <div class="brand">
+    <svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M50 9 L86 29 L86 71 L50 91 L14 71 L14 29 Z" fill="none" stroke="var(--store)" stroke-width="6" stroke-linejoin="round"/><path d="M50 69 C50 69 31 56 31 43 C31 36 36 32 42 32 C46 32 49 35 50 38 C51 35 54 32 58 32 C64 32 69 36 69 43 C69 56 50 69 50 69 Z" fill="var(--store)"/></svg>
+    GMU · AI Health Coach
+  </div>
+  <div class="progress"><i id="bar"></i></div>
+  <div class="counter"><b id="cur">01</b> / <span id="tot">35</span></div>
+</div>
+
+<button class="round-btn" id="themeBtn" aria-label="Toggle light or dark theme" title="Light / dark">
+  <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22M4.9 4.9l1.9 1.9M17.2 17.2l1.9 1.9M19.1 4.9l-1.9 1.9M6.8 17.2l-1.9 1.9"/></svg>
+</button>
+
+<div class="nav">
+  <button id="prev" aria-label="Previous slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+  <button id="next" aria-label="Next slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+</div>
+
+<button class="round-btn" id="notesBtn" aria-label="Toggle presenter notes" title="Presenter notes (N)">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
+</button>
+
+<div class="notes" id="notes"><div class="nl">PRESENTER NOTE</div><p id="notesText"></p></div>
+<div class="toast" id="toast">Prompt copied</div>
+<div class="hint" id="hint">Use → ← or swipe · T theme · N notes · tap a prompt's copy icon</div>
+
+<script src="https://cdn.jsdelivr.net/npm/[email protected]/dist/bundles/anime.umd.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var A = window.anime || null;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var animOK = !!A && !reduce;
+  var root = document.documentElement;
+
+  try{ var saved = localStorage.getItem('gmu-theme'); if(saved){ root.setAttribute('data-theme', saved); } }catch(e){}
+  function toggleTheme(){
+    var nowDark = root.getAttribute('data-theme')==='dark';
+    var next = nowDark ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try{ localStorage.setItem('gmu-theme', next); }catch(e){}
+  }
+
+  (function(){
+    var art = document.getElementById('art');
+    if(!art) return;
+    var cv = document.createElement('canvas'); cv.id='pfield'; art.appendChild(cv);
+    var ctx = cv.getContext('2d'); var DPR = Math.min(2, window.devicePixelRatio || 1);
+    var W=0,H=0,parts=[],raf=0;
+    function dark(){ return root.getAttribute('data-theme') !== 'light'; }
+    function size(){ W=cv.width=Math.floor(innerWidth*DPR); H=cv.height=Math.floor(innerHeight*DPR); cv.style.width=innerWidth+'px'; cv.style.height=innerHeight+'px'; }
+    function init(){ size(); var n=Math.max(26, Math.min(82, Math.round(innerWidth/16))); parts=[]; for(var i=0;i<n;i++){ parts.push({x:Math.random()*W, y:Math.random()*H, vx:(Math.random()-0.5)*0.22*DPR, vy:(Math.random()-0.5)*0.22*DPR, r:(Math.random()*1.5+0.7)*DPR}); } }
+    function draw(){ ctx.clearRect(0,0,W,H);
+      var line = dark() ? '150,205,235' : '40,60,90';
+      var dot  = dark() ? '120,210,235' : '12,142,174';
+      var max = 132*DPR;
+      for(var i=0;i<parts.length;i++){ var p=parts[i];
+        ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.2832); ctx.fillStyle='rgba('+dot+',0.6)'; ctx.fill();
+        for(var j=i+1;j<parts.length;j++){ var q=parts[j], dx=p.x-q.x, dy=p.y-q.y, d=Math.sqrt(dx*dx+dy*dy);
+          if(d<max){ ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.lineWidth=DPR*0.6; ctx.strokeStyle='rgba('+line+','+(0.14*(1-d/max)).toFixed(3)+')'; ctx.stroke(); } }
+      }
+    }
+    function step(){ for(var i=0;i<parts.length;i++){ var p=parts[i]; p.x+=p.vx; p.y+=p.vy; if(p.x<0||p.x>W)p.vx*=-1; if(p.y<0||p.y>H)p.vy*=-1; } draw(); raf=requestAnimationFrame(step); }
+    window.addEventListener('resize', function(){ init(); if(reduce) draw(); });
+    init();
+    if(reduce){ draw(); } else { step(); }
+    document.addEventListener('visibilitychange', function(){ if(document.hidden){ cancelAnimationFrame(raf); } else if(!reduce){ cancelAnimationFrame(raf); raf=requestAnimationFrame(step); } });
+  })();
+
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length, cur = 0, started = {};
+  var $ = function(id){ return document.getElementById(id); };
+  var bar=$('bar'), curEl=$('cur'), totEl=$('tot'), prevB=$('prev'), nextB=$('next'), hint=$('hint');
+  var notes=$('notes'), notesText=$('notesText'), notesBtn=$('notesBtn'), themeBtn=$('themeBtn'), toast=$('toast'), notesOn=false;
+  function pad(n){ return (n<10?'0':'')+n; }
+  totEl.textContent = pad(total);
+
+  var NOTES = [
+    "Welcome warmly. No experience needed. In two hours we build a LIVE AI health coach.",
+    "Pose it. Take two or three guesses from the room, then press next for the answer.",
+    "A plain chatbot is a menu of fixed answers. Ask if they have hit one that could not help.",
+    "Let them guess the difference, then reveal.",
+    "An AI chatbot uses an LLM: it understands your own words and writes fresh answers.",
+    "Let the screen play: a prompt is typed, an answer streams out. This is what is inside every AI chat.",
+    "Build a little suspense, then reveal the app.",
+    "Health Coach: BMI, food, exercise, reminders. Exciting but simple.",
+    "Ask first, then reveal the taxi idea.",
+    "A prompt is clear instructions. The taxi line lands. Name it: prompt engineering.",
+    "Guesses first, then the five-part recipe.",
+    "Role, Task, Context, Rules, Format. Read the real example aloud; each part removes a guess.",
+    "Let them list parts, then reveal the body map.",
+    "The body map: brain, memory, back end, key. Let it draw.",
+    "The back end is Apps Script. Read the four jobs of doPost aloud.",
+    "Guesses, then reveal: the LLM.",
+    "Brain = LLM. It predicts words, is already trained, and is free to start with Gemini or Groq.",
+    "The brains they know: ChatGPT, Gemini, Claude, Grok, Meta AI/Llama, DeepSeek.",
+    "Ask how a chatbot remembers you, then reveal.",
+    "Memory = a Google Sheet so you can watch it fill. One row per person.",
+    "A Sheet suits school and small projects, not large commercial apps. Those use real databases.",
+    "Ask what a secret key might be for, then reveal.",
+    "The API is the nerves; the key is the password. It stays in Script Properties.",
+    "Follow one question through the body and watch the row save.",
+    "Energy up: now we build live. Then reveal the roadmap.",
+    "Six steps. Promise a visible result after every step.",
+    "Step 1: Extensions then Apps Script. Paste the back end. Pause for everyone.",
+    "Step 2: a free Gemini key in Google AI Studio. Create, then copy.",
+    "Step 3: paste the key into Script Properties, not the page. Run setupSheets.",
+    "Step 4: Deploy as a web app, Execute as Me, access Anyone. Copy the /exec link.",
+    "Step 5: paste your link into API_URL, publish on Google Sites. GitHub for a voiceover.",
+    "Step 6: it is live. Show the app answering and the reminder email.",
+    "The shortcut: one ready-to-run prompt builds the whole app. Copy works; share the link.",
+    "Care: not medical advice, AI can be wrong, respect privacy, guard the key, be kind.",
+    "Close: idea to live in one session. Great for school and small projects. Build the next one."
+  ];
+
+  function revealIn(slide){
+    var els = slide.querySelectorAll('[data-reveal]');
+    if(!els.length) return;
+    if(!animOK){ els.forEach(function(e){ e.style.opacity=1; }); return; }
+    A.utils.set(els, { opacity:0, translateY:18 });
+    A.animate(els, { opacity:[0,1], translateY:[18,0], duration:600, delay:A.stagger(55, { start:90 }), ease:'outExpo' });
+  }
+
+  function runSignature(slide){
+    var kind = slide.dataset.anim;
+    if(kind==='llm1') return playLLM('llm1', LLM1[0], LLM1[1]);
+    if(kind==='llm2') return playLLM('llm2', LLM2[0], LLM2[1]);
+    if(kind==='llm3') return playLLM('llm3', LLM3[0], LLM3[1]);
+    if(kind==='navA') return runNav('scrA', NAVA);
+    if(kind==='navB') return runNav('scrB', NAVB);
+    if(kind==='navC') return runNav('scrC', NAVC);
+    if(kind==='navD') return runNav('scrD', NAVD);
+    if(kind==='navE') return runNav('scrE', NAVE);
+    if(kind==='live') return liveAnim();
+    if(kind==='appmock') return appmockAnim();
+    if(kind==='hero') return heroAnim();
+    if(kind==='connect') return connectAnim();
+    if(kind==='flow') return flowAnim();
+    if(kind==='idea') return ideaAnim();
+    if(kind==='draw') return drawAnim(slide);
+    if(kind==='brain') return brainAnim();
+    if(kind==='nw') return nwAnim(slide);
+    if(kind==='mem') return memAnim();
+  }
+
+  function splitTitle(el){
+    var txt = el.getAttribute('data-text') || el.textContent;
+    el.textContent = '';
+    var words = txt.split(' ');
+    words.forEach(function(word, wi){
+      var w = document.createElement('span'); w.className='word';
+      word.split('').forEach(function(ch){ var s=document.createElement('span'); s.className='char'; s.textContent=ch; w.appendChild(s); });
+      el.appendChild(w);
+      if(wi < words.length-1){ el.appendChild(document.createTextNode(' ')); }
+    });
+    return el.querySelectorAll('.char');
+  }
+
+  function heroAnim(){
+    var title = $('heroTitle');
+    if(!animOK){ title.textContent = title.getAttribute('data-text'); return; }
+    var chars = splitTitle(title);
+    A.utils.set(chars, { opacity:0, translateY:'0.55em' });
+    A.utils.set('#heroDia [data-node]', { opacity:0, scale:.9 });
+    var draws = A.svg.createDrawable('#heroDia .draw-hero');
+    var tl = A.createTimeline();
+    tl.add(chars, { opacity:[0,1], translateY:['0.55em',0], duration:680, delay:A.stagger(26), ease:'outExpo' })
+      .add('#heroDia [data-node]', { opacity:[0,1], scale:[.9,1], duration:560, delay:A.stagger(90), ease:'outBack' }, '-=300')
+      .add(draws, { draw:['0 0','0 1'], duration:620, ease:'inOutSine' }, '-=360');
+  }
+
+  function ideaAnim(){
+    if(!animOK) return;
+    A.utils.set('#ideaDia [data-node]', { opacity:0, scale:.92 });
+    var draws = A.svg.createDrawable('#ideaDia .iwire');
+    var tl = A.createTimeline();
+    tl.add('#ideaDia .idea-node', { opacity:[0,1], scale:[.92,1], duration:520, ease:'outBack' })
+      .add(draws, { draw:['0 0','0 1'], duration:700, delay:A.stagger(140), ease:'inOutSine' }, '-=100')
+      .add('#ideaDia .part-node', { opacity:[0,1], scale:[.92,1], duration:520, delay:A.stagger(110), ease:'outBack' }, '-=640');
+  }
+
+  function drawAnim(slide){
+    if(!animOK) return;
+    var nodes = '#'+slide.id+' [data-node]', wires = '#'+slide.id+' .dwire';
+    A.utils.set(nodes, { opacity:0, scale:.9 });
+    var draws = A.svg.createDrawable(wires);
+    var tl = A.createTimeline();
+    tl.add(nodes, { opacity:[0,1], scale:[.9,1], duration:520, delay:A.stagger(70), ease:'outBack' })
+      .add(draws, { draw:['0 0','0 1'], duration:600, delay:A.stagger(90), ease:'inOutSine' }, '-=500');
+  }
+
+  function brainAnim(){
+    if(!animOK) return;
+    A.utils.set('#brainDia .bchip', { opacity:0 });
+    A.utils.set('#brainDia .bedge', { opacity:0 });
+    A.utils.set('#brainDia .bnode', { opacity:0, scale:.3 });
+    var lines = A.svg.createDrawable('#brainDia .bline');
+    var bw = A.svg.createDrawable('#brainDia .bw');
+    var tl = A.createTimeline();
+    tl.add(lines, { draw:['0 0','0 1'], duration:1100, delay:A.stagger(160), ease:'inOutSine' })
+      .add('#brainDia .bedge', { opacity:[0,1], duration:500, delay:A.stagger(25) }, '-=300')
+      .add('#brainDia .bnode', { opacity:[0,1], scale:[.3,1], duration:400, delay:A.stagger(30), ease:'outBack' }, '-=500')
+      .add('#brainIn .bchip', { opacity:[0,1], translateX:[-24,0], duration:450, delay:A.stagger(120), ease:'outExpo' }, '-=200')
+      .add(bw, { draw:['0 0','0 1'], duration:500, delay:A.stagger(80) }, '-=300')
+      .add('#brainOut', { opacity:[0,1], translateX:[-12,0], duration:500, ease:'outExpo' })
+      .call(function(){ brainPulses(); });
+  }
+  function brainPulses(){
+    if(started.brain) return; started.brain = true;
+    var dots = document.querySelectorAll('#brainDia .bpulse');
+    var ids = ['#pe0','#pe3','#pe6','#pe9','#pe12','#pe15','#pe18'];
+    dots.forEach(function(d, i){
+      A.animate(d, Object.assign({}, A.svg.createMotionPath(ids[i]), {
+        duration:1400 + i*120, loop:true, ease:'inOutSine', delay:i*260,
+        opacity:[{to:1,duration:150},{to:1,duration:1000},{to:0,duration:200}]
+      }));
+    });
+    A.animate('#brainDia .bnode', { scale:[1,1.55], duration:800, loop:true, alternate:true, ease:'inOutSine', delay:A.stagger(110, { from:'center' }) });
+  }
+
+  var NW = [
+    { s:'I fainted at football practice and felt very', rows:[['dizzy',61],['weak',22],['thirsty',15],['banana',1]] },
+    { s:'Please drink more', rows:[['water',92],['fluids',5],['juice',3],['concrete',0.4]] }
+  ];
+  function nwAnim(slide){
+    var sent = $('nwSent'), bars = $('nwBars'), idx = 0;
+    function render(i){
+      var st = NW[i];
+      sent.innerHTML = '';
+      sent.appendChild(document.createTextNode(st.s + ' '));
+      var blank = document.createElement('span'); blank.className = 'blank'; blank.textContent = '…'; sent.appendChild(blank);
+      bars.innerHTML = '';
+      st.rows.forEach(function(r, k){
+        var row = document.createElement('div'); row.className = 'nwrow' + (k===0 ? ' top' : '');
+        row.innerHTML = '<span></span><span class="nwtrack"><i class="nwfill"></i></span><span></span>';
+        row.children[0].textContent = r[0];
+        row.children[2].textContent = (r[1] < 1 ? '<1' : Math.round(r[1])) + '%';
+        bars.appendChild(row);
+      });
+      var fills = bars.querySelectorAll('.nwfill');
+      if(!animOK){ fills.forEach(function(f, k){ f.style.width = st.rows[k][1] + '%'; }); blank.textContent = st.rows[0][0]; return; }
+      fills.forEach(function(f, k){
+        A.animate(f, { width:['0%', st.rows[k][1] + '%'], duration:900, delay:k*120, ease:'outExpo' });
+      });
+      setTimeout(function(){ blank.textContent = st.rows[0][0]; }, 1300);
+    }
+    (function cycle(){
+      render(idx); idx = (idx + 1) % NW.length;
+      if(animOK) setTimeout(cycle, 3800);
+    })();
+  }
+
+  function memAnim(){
+    var chips = [1,2,3,4,5].map(function(n){ return $('mc'+n); });
+    var label = $('memLabel'), pulse = $('memPulse');
+    var steps = [
+      { n:1, t:'REQUEST 1 · the brain sees 1 message' },
+      { n:3, t:'REQUEST 2 · the brain sees 3 messages' },
+      { n:5, t:'REQUEST 3 · the brain sees all 5 messages' }
+    ];
+    function setN(n){ chips.forEach(function(c, i){ c.style.opacity = i < n ? 1 : 0; }); }
+    if(!animOK){ setN(5); label.textContent = steps[2].t; return; }
+    var k = 0;
+    (function cycle(){
+      var st = steps[k];
+      setN(st.n); label.textContent = st.t;
+      A.animate(chips.slice(0, st.n), { opacity:[0,1], translateX:[-14,0], duration:420, delay:A.stagger(110), ease:'outQuad' });
+      A.animate(pulse, Object.assign({}, A.svg.createMotionPath('#memW'), {
+        duration:900, delay:500 + st.n*110, opacity:[{to:1,duration:120},{to:1,duration:600},{to:0,duration:180}]
+      }));
+      k = (k + 1) % steps.length;
+      setTimeout(cycle, 3600);
+    })();
+  }
+
+
+  // ====== Health Coach engines ======
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  var LLM1 = ['Suggest a healthy breakfast I can make in 5 minutes.',
+    'Try overnight oats: mix oats, milk and yoghurt, add a banana and a little honey. Fast, filling, and gentle on a busy morning.'];
+  var LLM2 = ['You are a friendly health coach. Suggest a daily routine for a 16-year-old vegetarian with BMI 21. No crash diets. Answer in 3 short bullets.',
+    '• Morning: a 10-minute stretch and a glass of water.\n• Lunch: rice with dal and a side salad.\n• Evening: a 20-minute walk, screens off by 10pm.'];
+  var LLM3 = ['Build a Health Coach web app: BMI + food + exercise, Google Sheet memory, a free Gemini brain, and email reminders. Give me Code.gs and index.html.',
+    'function doPost(e){ /* reads the message, works out BMI,\n  asks the brain, saves to the Sheet, replies */ }\n\nCode.gs and index.html are ready. Paste them into Apps Script. ✅'];
+
+  function esc(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+  async function playLLM(id, prompt, reply){
+    var el = document.getElementById(id); if(!el) return;
+    var body = el.querySelector('.llm-body'), typed = el.querySelector('.llm-typed'), caret = el.querySelector('.caret');
+    if(!animOK){ typed.textContent=''; body.innerHTML='<div class="ub">'+esc(prompt)+'</div><div class="ab">'+esc(reply)+'</div>'; return; }
+    while(true){
+      body.innerHTML=''; typed.textContent=''; caret.style.display='inline-block';
+      await sleep(700);
+      for(var a=0;a<prompt.length;a++){ typed.textContent += prompt[a]; await sleep(prompt.length>90?16:30); }
+      await sleep(400);
+      typed.textContent='';
+      body.innerHTML = '<div class="ub">'+esc(prompt)+'</div>';
+      await sleep(520);
+      var ab = document.createElement('div'); ab.className='ab'; body.appendChild(ab);
+      var words = reply.split(' ');
+      for(var w=0; w<words.length; w++){ ab.textContent += (w?' ':'')+words[w]; body.scrollTop=body.scrollHeight; await sleep(58); }
+      await sleep(3000);
+    }
+  }
+
+  var NAVA = [ {move:[79,19]},{click:1},{show:'#navA_pop'},{move:[74,33]},{click:1},{wait:500} ];
+  var NAVB = [ {move:[50,49]},{click:1},{show:'#navB_key'},{move:[72,66]},{click:1},{show:'#navB_toast'},{wait:500} ];
+  var NAVC = [ {move:[13,34]},{click:1},{show:'#navC_panel'},{move:[60,41]},{click:1},{type:['#navC_field','AIza············8kQ',26]},{move:[52,58]},{click:1},{wait:500} ];
+  var NAVD = [ {move:[88,16]},{click:1},{show:'#navD_dialog'},{move:[50,53]},{click:1},{show:'#navD_url'},{move:[74,72]},{click:1},{show:'#navD_toast'},{wait:400} ];
+  var NAVE = [ {move:[84,31]},{click:1},{show:'#navE_box'},{type:['#navE_typed','<!doctype html> … Health Coach screen',22]},{move:[89,16]},{click:1},{show:'#navE_toast'},{wait:400} ];
+
+  async function runNav(scrId, steps){
+    var scr = document.getElementById(scrId); if(!scr) return;
+    var cur = scr.querySelector('.navcursor'), ring = scr.querySelector('.ring');
+    function reset(){
+      scr.querySelectorAll('.nv').forEach(function(e){ e.classList.remove('on'); });
+      scr.querySelectorAll('.field,.mk-code').forEach(function(e){ e.innerHTML='&nbsp;'; });
+      cur.style.left='50%'; cur.style.top='46%';
+    }
+    if(!animOK){ scr.querySelectorAll('.nv').forEach(function(e){ e.classList.add('on'); }); return; }
+    while(true){
+      reset(); await sleep(800);
+      for(var i=0;i<steps.length;i++){
+        var s = steps[i];
+        if(s.move){ cur.style.left=s.move[0]+'%'; cur.style.top=s.move[1]+'%'; await sleep(s.t||700); }
+        if(s.click){ ring.style.left=cur.style.left; ring.style.top=cur.style.top; ring.classList.remove('pulse'); void ring.offsetWidth; ring.classList.add('pulse'); cur.classList.add('press'); await sleep(150); cur.classList.remove('press'); await sleep(280); }
+        if(s.show){ var sh=scr.querySelector(s.show); if(sh) sh.classList.add('on'); await sleep(300); }
+        if(s.type){ var el=scr.querySelector(s.type[0]); if(el){ el.textContent=''; for(var k=0;k<s.type[1].length;k++){ el.textContent+=s.type[1][k]; await sleep(s.type[2]||28); } } await sleep(250); }
+        if(s.wait){ await sleep(s.wait); }
+      }
+      await sleep(2600);
+    }
+  }
+
+  async function liveAnim(){
+    var b2 = document.getElementById('lb2'), em = document.getElementById('liveEmail');
+    var reply = 'Grilled paneer with salad and a small bowl of rice — balanced and quick!';
+    if(em) em.style.opacity=0;
+    if(!animOK){ if(b2) b2.textContent=reply; if(em) em.style.opacity=1; return; }
+    while(true){
+      if(b2) b2.textContent='';
+      if(em){ em.style.opacity=0; em.style.transform='translateY(16px)'; }
+      await sleep(700);
+      for(var i=0;i<reply.length;i++){ if(b2) b2.textContent+=reply[i]; await sleep(22); }
+      await sleep(400);
+      if(em && animOK){ A.animate(em, { opacity:[0,1], translateY:[16,0], duration:700, ease:'outExpo' }); }
+      await sleep(3600);
+    }
+  }
+
+  function appmockAnim(){
+    if(!animOK) return;
+    var pins = document.getElementById('amPin');
+    A.utils.set(['#amB1','#amB2','#amB3'], { opacity:0, translateY:10 });
+    var tl = A.createTimeline();
+    tl.add('#amB1', { opacity:[0,1], translateY:[10,0], duration:500, ease:'outExpo' }, 300)
+      .add('#amB2', { opacity:[0,1], translateY:[10,0], duration:500, ease:'outExpo' }, '+=500')
+      .add('#amB3', { opacity:[0,1], translateY:[10,0], duration:500, ease:'outExpo' }, '+=500');
+    if(pins) A.animate(pins, { left:['0%','34%'], duration:900, ease:'outExpo' });
+  }
+
+  // copy button inside the LLM build card
+  document.querySelectorAll('.copybtn.mini').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var card = btn.closest('.llm'); var txt = card ? card.querySelector('.ptext') : null;
+      if(!txt) return; var text = txt.textContent;
+      var done = function(){ showToast('Prompt copied'); };
+      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text, done); }); }
+      else { fallbackCopy(text, done); }
+    });
+  });
+
+  function connectAnim(){
+    if(!animOK) return;
+    A.utils.set('#connectDia [data-node]', { opacity:0, scale:.92 });
+    var draws = A.svg.createDrawable('#connectDia .cwire');
+    var tl = A.createTimeline();
+    tl.add(draws, { draw:['0 0','0 1'], duration:620, delay:A.stagger(130), ease:'inOutSine' })
+      .add('#connectDia [data-node]', { opacity:[0,1], scale:[.92,1], duration:520, delay:A.stagger(80), ease:'outBack' }, '-=520')
+      .call(function(){ startPulses(); });
+  }
+
+  function startPulses(){
+    if(started.pulses) return; started.pulses = true;
+    var dots = document.querySelectorAll('#connectDia .pulse');
+    var paths = ['#w1','#w2','#w3'];
+    dots.forEach(function(dot, i){
+      A.animate(dot, Object.assign({}, A.svg.createMotionPath(paths[i]), {
+        duration: 2000, loop:true, ease:'inOutQuad', delay: i*500,
+        opacity:[{to:1,duration:200},{to:1,duration:1600},{to:0,duration:200}]
+      }));
+    });
+  }
+
+  function flowAnim(){
+    if(!animOK){ $('sheetRow').setAttribute('opacity','1'); return; }
+    if(started.flow) return; started.flow = true;
+    var mp = A.svg.createMotionPath('#flowPath');
+    function loop(){
+      A.utils.set('#sheetRow', { opacity:0 });
+      A.utils.set('#packet', { opacity:0 });
+      var tl = A.createTimeline();
+      tl.add('#packet', Object.assign({}, mp, {
+            duration: 2600, ease:'inOutQuad',
+            opacity:[{to:1,duration:200},{to:1,duration:2200},{to:0,duration:200}]
+          }))
+        .add('#sheetRow', { opacity:[0,1], translateX:[10,0], duration:420, ease:'outQuad' }, '-=260')
+        .add({ duration: 1400 })
+        .call(loop);
+    }
+    loop();
+  }
+
+  function showToast(msg){
+    toast.textContent = msg; toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function(){ toast.classList.remove('show'); }, 1500);
+  }
+  document.querySelectorAll('.copybtn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var card = btn.closest('.prompt');
+      var txt = card ? card.querySelector('.ptext') : null;
+      if(!txt) return;
+      var text = txt.innerText || txt.textContent;
+      var done = function(){
+        btn.classList.add('done');
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+        showToast('Prompt copied');
+        setTimeout(function(){
+          btn.classList.remove('done');
+          btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+        }, 1600);
+      };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text, done); });
+      } else { fallbackCopy(text, done); }
+    });
+  });
+  function fallbackCopy(text, cb){
+    try{
+      var ta=document.createElement('textarea'); ta.value=text;
+      ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); document.body.removeChild(ta); cb();
+    }catch(e){ showToast('Copy not available'); }
+  }
+
+  function show(n){
+    n = Math.max(0, Math.min(total-1, n));
+    if(slides[cur]) slides[cur].classList.remove('active');
+    cur = n;
+    var s = slides[cur];
+    s.classList.add('active');
+    bar.style.width = ((cur+1)/total*100)+'%';
+    curEl.textContent = pad(cur+1);
+    prevB.disabled = cur===0; nextB.disabled = cur===total-1;
+    notesText.textContent = NOTES[cur] || '';
+    try{ history.replaceState(null,'','#slide-'+(cur+1)); }catch(e){}
+    revealIn(s); sweep();
+    if(!started['sig'+cur]){ started['sig'+cur]=true; setTimeout(function(){ runSignature(s); }, 120); }
+  }
+  function next(){ show(cur+1); }
+  function prev(){ show(cur-1); }
+
+  nextB.addEventListener('click', next);
+  prevB.addEventListener('click', prev);
+  themeBtn.addEventListener('click', toggleTheme);
+  document.addEventListener('keydown', function(e){
+    if(e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){ e.preventDefault(); next(); hideHint(); }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); prev(); hideHint(); }
+    else if(e.key==='Home'){ show(0); } else if(e.key==='End'){ show(total-1); }
+    else if(e.key==='n'||e.key==='N'){ toggleNotes(); }
+    else if(e.key==='t'||e.key==='T'){ toggleTheme(); }
+  });
+  var tx=0,ty=0;
+  document.addEventListener('touchstart', function(e){ tx=e.touches[0].clientX; ty=e.touches[0].clientY; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(e.target && e.target.closest && e.target.closest('.prompt')) return;
+    var dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+    if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)){ dx<0?next():prev(); hideHint(); }
+  }, {passive:true});
+  function toggleNotes(){ notesOn=!notesOn; notes.classList.toggle('show',notesOn); notesBtn.classList.toggle('on',notesOn); }
+  notesBtn.addEventListener('click', toggleNotes);
+  function hideHint(){ hint.classList.add('hide'); }
+  setTimeout(hideHint, 6000);
+
+  var m = (location.hash||'').match(/slide-(\d+)/);
+  var start = m ? Math.min(Math.max(parseInt(m[1],10)-1,0), total-1) : 0;
+  show(start);
+  function sweep(){
+    if(!animOK) return;
+    var x = document.getElementById('xsweep'); if(!x) return;
+    A.utils.set(x, { opacity:1, scaleX:0 });
+    A.animate(x, { scaleX:[0,1], opacity:[{to:1,duration:120},{to:0,duration:300,delay:150}], duration:470, ease:'inOutQuad' });
+  }
+  (function(){
+    var intro = document.getElementById('gmuIntro'); if(!intro) return;
+    var fin = false;
+    function dismiss(){ if(fin) return; fin = true; intro.classList.add('gone'); setTimeout(function(){ intro.style.display='none'; }, 850); }
+    var sk = document.getElementById('gmSkip');
+    if(sk) sk.addEventListener('click', function(e){ e.stopPropagation(); dismiss(); });
+    intro.addEventListener('click', dismiss);
+    window.addEventListener('keydown', function(e){ if(!fin){ e.preventDefault(); e.stopPropagation(); dismiss(); } }, true);
+    if(!animOK){ setTimeout(dismiss, 1500); return; }
+    var strokes = A.svg.createDrawable('#gmuIntro .gdraw');
+    A.utils.set('.gm-badge', { opacity:0, scale:.82 });
+    A.utils.set('.gm-rule', { scaleX:0 });
+    A.utils.set(['.gm-name','.gm-title','.gm-sub'], { opacity:0, translateY:14 });
+    var tl = A.createTimeline({ defaults:{ ease:'outExpo' } });
+    tl.add('.gm-badge', { opacity:[0,1], scale:[.82,1], duration:620 })
+      .add(strokes, { draw:['0 0','0 1'], duration:900, delay:A.stagger(170), ease:'inOutSine' }, '-=420')
+      .add('.gm-name', { opacity:[0,1], translateY:[14,0], duration:600 }, '-=300')
+      .add('.gm-rule', { scaleX:[0,1], duration:600, ease:'inOutQuad' }, '-=380')
+      .add(['.gm-title','.gm-sub'], { opacity:[0,1], translateY:[14,0], duration:560, delay:A.stagger(130) }, '-=320')
+      .call(function(){ setTimeout(dismiss, 1250); });
+  })();
+})();
+</script>
+</body>
+</html>
