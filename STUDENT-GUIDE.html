@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Health Coach — Student Step-by-Step Guide (OpenRouter)</title>
+<meta name="description" content="Build an AI Health Coach with Google Sheets, Apps Script and OpenRouter. Copy-paste steps, with setup and an AI test." />
+<style>
+  :root{
+    --bg:#F4F8F6;--card:#FFFFFF;--ink:#13241C;--dim:#45574F;--faint:#7C8C84;
+    --line:rgba(19,36,28,.12);--line2:rgba(19,36,28,.08);
+    --green:#0E9E6E;--green-d:#0A7A54;--teal:#0C8EAE;--amber:#DA7A06;--blue:#2E6AF0;
+    --code-bg:#0E1B16;--code-ink:#E6F1EB;--shadow:0 10px 30px rgba(19,36,28,.08);--radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);line-height:1.6;
+    background:radial-gradient(70vw 70vw at 100% -10%,rgba(14,158,110,.10),transparent 60%),
+               radial-gradient(60vw 60vw at -10% 110%,rgba(12,142,174,.10),transparent 60%),var(--bg);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:clamp(16px,3vw,32px)}
+  header.top{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .mark{width:50px;height:50px;border-radius:14px;flex:none;background:linear-gradient(140deg,var(--green),var(--teal));color:#fff;display:grid;place-items:center;box-shadow:var(--shadow)}
+  .mark svg{width:28px;height:28px}
+  .kicker{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--green-d);background:rgba(14,158,110,.12);padding:.26em .7em;border-radius:99px;margin-bottom:8px}
+  header.top h1{margin:0;font-size:clamp(1.3rem,4vw,1.7rem);letter-spacing:-.02em}
+  header.top p{margin:.2rem 0 0;color:var(--dim);font-size:.9rem}
+  .note{margin:16px 0;padding:12px 16px;border-radius:12px;background:rgba(46,106,240,.08);border:1px solid rgba(46,106,240,.25);font-size:.9rem;color:#234}
+  .need{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;box-shadow:var(--shadow);margin-bottom:16px}
+  .need h3{margin:.2rem 0 .4rem;font-size:.95rem}
+  .need ul{margin:.3rem 0;padding-left:1.2rem}
+  .need li{margin:.2rem 0}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);margin-bottom:16px;scroll-margin-top:12px}
+  .step h2{margin:0 0 6px;font-size:1.08rem;display:flex;align-items:center;gap:10px}
+  .step h2 .n{width:28px;height:28px;border-radius:9px;background:var(--green);color:#fff;display:grid;place-items:center;font-size:.9rem;font-weight:700;flex:none}
+  .step p{margin:.4rem 0}
+  .step ul,.step ol{margin:.3rem 0;padding-left:1.2rem}
+  .step li{margin:.25rem 0}
+  a{color:var(--green-d)}
+  code.inl{background:#EEF4F1;border-radius:6px;padding:.08em .4em;font-size:.85em;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .block{margin:12px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--code-bg)}
+  .block .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#0A140F;border-bottom:1px solid rgba(255,255,255,.08)}
+  .block .bar .name{color:#9FE8C9;font-size:.76rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .copy{appearance:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#E6F1EB;font:inherit;font-size:.74rem;font-weight:600;padding:.32em .8em;border-radius:8px;cursor:pointer;flex:none}
+  .copy:hover{background:rgba(255,255,255,.14)}
+  .copy.done{background:var(--green);border-color:var(--green);color:#fff}
+  pre{margin:0;padding:12px;overflow:auto;max-height:320px;max-width:100%}
+  pre code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.76rem;line-height:1.5;color:var(--code-ink);white-space:pre}
+  textarea.src{position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0}
+  .hint{font-size:.82rem;color:var(--faint);margin:.4rem 0 0}
+  table.props{width:100%;border-collapse:collapse;margin:8px 0;font-size:.85rem}
+  table.props td{padding:.45em .55em;border-bottom:1px solid var(--line2);vertical-align:top}
+  table.props td:first-child{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--green-d);white-space:nowrap}
+  .ok{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.84rem;color:var(--green-d);font-weight:600;background:rgba(14,158,110,.08);border:1px solid rgba(14,158,110,.25);border-radius:10px;padding:8px 12px}
+  mark{background:rgba(244,191,79,.45);padding:.02em .25em;border-radius:3px}
+  footer{color:var(--faint);font-size:.78rem;text-align:center;padding:14px 0 36px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 5.6a5.5 5.5 0 0 0-8.8 1.4A5.5 5.5 0 0 0 3.2 5.6 5.6 5.6 0 0 0 3 13c1.8 2.3 9 7.5 9 7.5s7.2-5.2 9-7.5a5.6 5.6 0 0 0-.2-7.4z"/></svg></div>
+    <div>
+      <span class="kicker">Hands-on AI · Student Guide</span>
+      <h1>Build your AI Health Coach</h1>
+      <p>Google Sheet (memory) · Apps Script (back end) · OpenRouter (the AI brain).</p>
+    </div>
+  </header>
+
+  <div class="note"><b>How to use this guide:</b> follow the eight steps in order. Each code box has a <b>Copy</b> button — copy it, paste it where the step says, and move on. By Step&nbsp;5 you will test the AI and see it reply; by Step&nbsp;8 your app is live.</div>
+
+  <div class="need">
+    <h3>Before you start</h3>
+    <ul>
+      <li>A <b>Google account</b> (for Google Sheets + Apps Script).</li>
+      <li>A free <b>OpenRouter account</b> and API key — <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">openrouter.ai/settings/keys</a>.</li>
+      <li>A free <b>GitHub</b> account to host the page (or use Google Sites).</li>
+    </ul>
+    <p class="hint">OpenRouter accounts are for ages 18+. In a class, the <b>teacher</b> makes the key and shares the finished link; students never handle the key.</p>
+  </div>
+
+  <!-- 1 -->
+  <div class="step">
+    <h2><span class="n">1</span> Open Apps Script</h2>
+    <ol>
+      <li>Make a new Google Sheet at <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> and name it <b>Health Coach data</b>.</li>
+      <li>Open <b>Extensions → Apps Script</b>. A code editor opens in a new tab — this is your back end.</li>
+    </ol>
+  </div>
+
+  <!-- 2 -->
+  <div class="step">
+    <h2><span class="n">2</span> Paste the back-end code</h2>
+    <p>Delete the sample <code class="inl">function myFunction(){}</code>, paste all of this, and press the <b>Save</b> (disk) icon.</p>
+    <div class="block">
+      <div class="bar"><span class="name">Code.gs</span><button class="copy" data-src="src-gs">Copy</button></div>
+      <pre><code id="view-gs"></code></pre>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="step">
+    <h2><span class="n">3</span> Create the sheets (run <code class="inl">setupSheets</code>)</h2>
+    <ol>
+      <li>At the top of the editor, open the function dropdown and choose <b>setupSheets</b>.</li>
+      <li>Press <b>Run</b>. The first time, Google asks you to <b>review permissions</b> — allow it (it is your own script).</li>
+      <li>Go back to the Sheet: two tabs, <b>Profile</b> and <b>Chats</b>, now exist. That is the memory.</li>
+    </ol>
+  </div>
+
+  <!-- 4 -->
+  <div class="step">
+    <h2><span class="n">4</span> Add your OpenRouter key</h2>
+    <ol>
+      <li>Create a free key at <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">openrouter.ai/settings/keys</a> and copy it.</li>
+      <li>In Apps Script, open <b>Project Settings</b> (the ⚙ gear on the left).</li>
+      <li>Scroll to <b>Script properties → Add script property</b> and add:</li>
+    </ol>
+    <table class="props">
+      <tr><td>OPENROUTER_KEY</td><td>your key (starts with <code class="inl">sk-or-...</code>)</td></tr>
+      <tr><td>MODEL</td><td><code class="inl">openrouter/free</code> &nbsp;— optional; this is already the default, which auto-picks a free model</td></tr>
+    </table>
+    <p class="hint">The key stays here on the server — it is never written into the web page.</p>
+  </div>
+
+  <!-- 5 -->
+  <div class="step">
+    <h2><span class="n">5</span> Test the AI (run <code class="inl">testAI</code>)</h2>
+    <p>This checks your key and the connection <b>before</b> you build the page.</p>
+    <ol>
+      <li>In the function dropdown, choose <b>testAI</b> and press <b>Run</b>.</li>
+      <li>Open the <b>Execution log</b> at the bottom of the editor.</li>
+    </ol>
+    <div class="ok">✓ You should see: <span style="font-weight:400">“SUCCESS - OpenRouter is working. The AI said: …”</span></div>
+    <p class="hint">If it says the key is missing, redo Step 4. If it says the test failed, check the key is correct and you have internet, then run <b>testAI</b> again.</p>
+  </div>
+
+  <!-- 6 -->
+  <div class="step">
+    <h2><span class="n">6</span> Publish it (Deploy as a Web App)</h2>
+    <ol>
+      <li>Top-right: <b>Deploy → New deployment → Select type → Web app</b>.</li>
+      <li>Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then <b>Deploy</b> (allow permissions if asked).</li>
+      <li>Copy the <b>Web app URL</b> — it ends in <code class="inl">/exec</code>. This link is your API.</li>
+    </ol>
+  </div>
+
+  <!-- 7 -->
+  <div class="step">
+    <h2><span class="n">7</span> Add the page &amp; connect it</h2>
+    <p>Copy the page below. Near the top, paste your <code class="inl">/exec</code> link into the <code class="inl">API_URL</code> line:</p>
+    <div class="block"><pre style="max-height:none"><code>// paste your web app URL here (it ends in /exec)
+const API_URL = <mark>'https://script.google.com/macros/s/AKfy…/exec'</mark>;</code></pre></div>
+    <div class="block">
+      <div class="bar"><span class="name">index.html</span><button class="copy" data-src="src-html">Copy</button></div>
+      <pre><code id="view-html"></code></pre>
+    </div>
+    <p class="hint">Until you paste a real link, the page runs in a built-in <b>practice mode</b> with sample answers, so it always works for a demo.</p>
+  </div>
+
+  <!-- 8 -->
+  <div class="step">
+    <h2><span class="n">8</span> Put it online &amp; test</h2>
+    <p><b>Pick one host:</b></p>
+    <ul>
+      <li><b>GitHub Pages:</b> at <a href="https://github.com/new" target="_blank" rel="noopener">github.com/new</a> make a public repo → <b>Add file → Upload files</b> → upload <code class="inl">index.html</code> → <b>Settings → Pages</b> → branch <b>main</b>, folder <b>/ (root)</b> → <b>Save</b>. Your link: <code class="inl">https://&lt;you&gt;.github.io/&lt;repo&gt;/</code></li>
+      <li><b>Google Sites:</b> in <a href="https://sites.new" target="_blank" rel="noopener">sites.new</a> add <b>Embed → Embed code</b>, paste the whole <code class="inl">index.html</code>, then <b>Publish</b>.</li>
+    </ul>
+    <p>Open your link, fill in a <b>pretend</b> profile, and press <b>Get my plan</b>. New rows appear in your Sheet — the memory is working.</p>
+    <p class="hint">Use fictional details only. This is general wellness education, not medical advice.</p>
+  </div>
+
+  <footer>Health Coach — hands-on AI workshop, Gulf Medical University. The AI runs on OpenRouter. General wellness education, not medical advice.</footer>
+</div>
+
+<textarea class="src" id="src-gs">/**
+ * HEALTH COACH — back end (Google Apps Script)  ·  OpenRouter edition
+ * ---------------------------------------------------------------
+ * A friendly AI wellness buddy for school/community use.
+ * It calculates BMI, suggests a simple daily routine, protein intake,
+ * foods that suit the person's nationality and taste, and easy exercises,
+ * chats to keep them motivated, and can email a daily reminder.
+ *
+ * This is general wellness education, NOT medical advice.
+ *
+ * THE BODY ANALOGY (for teaching)
+ *   Brain (LLM)  = an OpenRouter model     Memory      = the Google Sheet
+ *   Nerves (API) = fetch / UrlFetchApp     Spinal cord = this Apps Script
+ *   Hands (tool) = the BMI calculator + email reminder
+ *
+ * HOW TO SET UP  (the full step-by-step is in the student guide)
+ * 1. Create a Google Sheet. Open Extensions &gt; Apps Script and paste this file.
+ * 2. Select the function  setupSheets  and press Run (allow access when asked).
+ * 3. Get a FREE OpenRouter API key at  https://openrouter.ai/settings/keys
+ * 4. Project Settings (gear) &gt; Script properties &gt; Add:
+ *      OPENROUTER_KEY = your OpenRouter key        (required)
+ *      MODEL          = openrouter/free            (optional; this is the default)
+ * 5. Select  testAI  and press Run, then open the Execution log. You should see a reply.
+ * 6. Deploy &gt; New deployment &gt; Web app &gt; Execute as: Me &gt; Who has access: Anyone.
+ *    Copy the /exec link into index.html (API_URL).
+ * 7. (Optional email reminders) Select  installDailyReminder  and press Run once.
+ */
+
+const PROFILE_SHEET = 'Profile';
+const CHATS_SHEET = 'Chats';
+const MAX_MESSAGE_LENGTH = 600;
+const MEMORY_TURNS = 12;
+const DEFAULT_MODEL = 'openrouter/free';   // OpenRouter's free-models router: auto-picks a free model
+
+// ---------- EDUCATION: the system prompt (the coach's personality + rules) ----------
+
+function coachPrompt_(p) {
+  return [
+    'You are Health Coach, a warm, encouraging wellness buddy for everyday people.',
+    'This is general wellness education, NOT medical advice or diagnosis.',
+    '',
+    'THE PERSON:',
+    '- Name: ' + p.name,
+    '- Age: ' + p.age + ', Sex: ' + p.sex,
+    '- Nationality / cuisine: ' + p.nationality,
+    '- Food taste and limits: ' + p.taste,
+    '- Height: ' + p.heightCm + ' cm, Weight: ' + p.weightKg + ' kg',
+    '- BMI: ' + p.bmi + ' (' + p.category + ')',
+    '- Their goal: ' + p.goal,
+    '',
+    'HOW TO HELP:',
+    '- Suggest simple daily routines, easy home exercises, and balanced foods that',
+    '  fit their nationality and taste. Use familiar dishes from their cuisine.',
+    '- When asked about protein, give a gentle general guideline using their weight',
+    '  (about 0.8 to 1.2 grams per kilogram per day for most adults) and name a few',
+    '  protein foods from their cuisine. Say it is a general range.',
+    '- Keep every reply short: 2 to 4 sentences or a tidy short list.',
+    '- Be positive and motivating. Never shame weight or looks.',
+    '',
+    'SAFETY RULES:',
+    '- Never give crash diets, very low calorie targets, or extreme exercise plans.',
+    '- Do not diagnose illnesses or recommend medicines or supplements.',
+    '- For anything medical (pain, pregnancy, a condition, medication), advise seeing',
+    '  a doctor or a registered dietitian.',
+    '- If the person shows signs of an eating disorder or distress, be kind, avoid',
+    '  numbers and diet talk, and gently suggest talking to a trusted adult or doctor.'
+  ].join('\n');
+}
+
+// ---------- SPINAL CORD: the back end entry points ----------
+
+function doGet() {
+  return json_({ ok: true, message: 'Health Coach back end is running.' });
+}
+
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents);
+    const action = String(body.action || '');
+    const email = normalizeEmail_(body.email);
+    if (!email) return json_({ ok: false, error: 'A valid email is needed.' });
+
+    if (action === 'start')  return json_(start_(email, body));
+    if (action === 'chat')   return json_(chat_(email, String(body.message || '')));
+    if (action === 'report') return json_(report_(email));
+    return json_({ ok: false, error: 'Unknown action.' });
+
+  } catch (err) {
+    console.error(err);
+    return json_({ ok: false, error: 'Health Coach could not respond just now. Please try again.' });
+  }
+}
+
+/** Save the profile, compute BMI on the server, and return a starter plan. */
+function start_(email, body) {
+  const heightCm = Number(body.heightCm), weightKg = Number(body.weightKg);
+  if (!(heightCm &gt;= 80 &amp;&amp; heightCm &lt;= 230) || !(weightKg &gt;= 25 &amp;&amp; weightKg &lt;= 300)) {
+    return { ok: false, error: 'Please enter a sensible height (80-230 cm) and weight (25-300 kg).' };
+  }
+  const bmiInfo = bmi_(heightCm, weightKg);              // HANDS: the BMI calculator tool
+  const p = {
+    email: email,
+    name: safeText_(body.name, 'Friend', 40),
+    age: clampNum_(body.age, 5, 100, 20),
+    sex: safeText_(body.sex, 'not said', 20),
+    nationality: safeText_(body.nationality, 'not said', 40),
+    taste: safeText_(body.taste, 'no limits given', 120),
+    goal: safeText_(body.goal, 'be healthier', 60),
+    heightCm: heightCm, weightKg: weightKg,
+    bmi: bmiInfo.bmi, category: bmiInfo.category,
+    reminderHour: clampNum_(body.reminderHour, 0, 23, -1),
+    reminders: body.reminders ? 'yes' : 'no'
+  };
+
+  const plan = askBrain_(coachPrompt_(p), [], [
+    'Give me a short starter plan. Use this layout with these exact headings:',
+    'Daily routine: 3 simple time-friendly habits.',
+    'Protein: a gentle daily range for me and 3 protein foods from my cuisine.',
+    'Foods: 3 balanced meal ideas that fit my taste and nationality.',
+    'Exercise: 2 easy exercises I can start this week.',
+    'One line of motivation.'
+  ].join('\n'));
+
+  saveProfile_(p, plan);
+  saveRow_(email, 'coach', plan);
+  return { ok: true, bmi: bmiInfo.bmi, category: bmiInfo.category, healthy: bmiInfo.healthyRange, plan: plan };
+}
+
+/** One chat turn, with memory and the person's profile. */
+function chat_(email, message) {
+  message = message.trim().slice(0, MAX_MESSAGE_LENGTH);
+  if (!message) return { ok: false, error: 'Please type a question.' };
+  const p = loadProfile_(email);
+  if (!p) return { ok: false, error: 'Please fill in your details first.' };
+
+  const history = readHistory_(email);                  // MEMORY: the past messages
+  const reply = askBrain_(coachPrompt_(p), history, message);
+  saveRow_(email, 'student', message);
+  saveRow_(email, 'coach', reply);
+  return { ok: true, reply: reply };
+}
+
+/** A short progress report from the conversation. */
+function report_(email) {
+  const p = loadProfile_(email);
+  if (!p) return { ok: false, error: 'Please fill in your details first.' };
+  const turns = readHistory_(email, 40);
+  const mine = turns.filter(function (t) { return t.role === 'student'; });
+  if (mine.length === 0) return { ok: false, error: 'Chat with your coach a little first.' };
+
+  const transcript = turns.map(function (t) {
+    return (t.role === 'student' ? 'Person: ' : 'Coach: ') + t.text;
+  }).join('\n');
+  const summary = askBrain_(
+    coachPrompt_(p),
+    [],
+    'Here is our chat so far:\n' + transcript +
+      '\n\nWrite a short, encouraging progress report in this layout:\n' +
+      'What we talked about: one sentence.\n' +
+      'Wins: 2 good things they did or asked.\n' +
+      'Next step: one small action for tomorrow.\n' +
+      'Keep it warm and under 90 words.'
+  );
+  saveRow_(email, 'report', summary);
+  return { ok: true, report: summary, chats: mine.length };
+}
+
+// ---------- HANDS: the BMI calculator (exact maths, never guessed by AI) ----------
+
+function bmi_(heightCm, weightKg) {
+  const m = heightCm / 100;
+  const bmi = Math.round((weightKg / (m * m)) * 10) / 10;
+  let category = 'normal weight';
+  if (bmi &lt; 18.5) category = 'underweight';
+  else if (bmi &lt; 25) category = 'normal weight';
+  else if (bmi &lt; 30) category = 'overweight';
+  else category = 'obese';
+  // Weight range for a "normal" BMI at this height, as a friendly target band.
+  const low = Math.round(18.5 * m * m);
+  const high = Math.round(24.9 * m * m);
+  return { bmi: bmi, category: category, healthyRange: low + '-' + high + ' kg' };
+}
+
+// ---------- NERVES + BRAIN: calling the AI through OpenRouter ----------
+
+function askBrain_(systemText, history, userText) {
+  // Build one OpenAI-style message list: the coach's rules, the past turns, then the new message.
+  const messages = [{ role: 'system', content: systemText }]
+    .concat(history.map(function (h) {
+      return { role: h.role === 'student' ? 'user' : 'assistant', content: h.text };
+    }))
+    .concat([{ role: 'user', content: userText }]);
+  return callOpenRouter_(messages);
+}
+
+/**
+ * Sends the messages to OpenRouter and returns the reply text.
+ * The API key stays in Script properties, never in the web page.
+ */
+function callOpenRouter_(messages) {
+  const props = PropertiesService.getScriptProperties();
+  const key = props.getProperty('OPENROUTER_KEY');
+  if (!key) throw new Error('OPENROUTER_KEY is not set in Script properties.');
+  const model = props.getProperty('MODEL') || DEFAULT_MODEL;
+
+  const response = UrlFetchApp.fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + key },      // the key lives here, never in index.html
+    payload: JSON.stringify({
+      model: model,
+      max_tokens: 800,
+      temperature: 0.7,
+      messages: messages
+    }),
+    muteHttpExceptions: true
+  });
+
+  const status = response.getResponseCode();
+  const text = response.getContentText();
+  if (status !== 200) throw new Error('OpenRouter returned ' + status + ': ' + text.slice(0, 300));
+
+  const data = JSON.parse(text);
+  const reply = data.choices &amp;&amp; data.choices[0] &amp;&amp; data.choices[0].message &amp;&amp; data.choices[0].message.content;
+  if (!reply || !String(reply).trim()) throw new Error('OpenRouter sent an empty reply.');
+  return String(reply).trim();
+}
+
+// ---------- MEMORY: the Google Sheet ----------
+
+function loadProfile_(email) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PROFILE_SHEET);
+  if (!sheet || sheet.getLastRow() &lt; 2) return null;
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i &lt; values.length; i++) {
+    if (String(values[i][0]).toLowerCase() === email) {
+      const r = values[i];
+      return {
+        email: email, name: r[1], age: r[2], sex: r[3], nationality: r[4], taste: r[5],
+        heightCm: r[6], weightKg: r[7], bmi: r[8], category: r[9], goal: r[10]
+      };
+    }
+  }
+  return null;
+}
+
+function saveProfile_(p, plan) {
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(PROFILE_SHEET);
+    if (!sheet) { sheet = ss.insertSheet(PROFILE_SHEET); writeProfileHeader_(sheet); }
+    const values = sheet.getDataRange().getValues();
+    const row = [p.email, p.name, p.age, p.sex, p.nationality, p.taste, p.heightCm, p.weightKg,
+      p.bmi, p.category, p.goal, p.reminderHour, p.reminders, safeCell_(plan.slice(0, 900)), new Date()];
+    for (let i = 1; i &lt; values.length; i++) {
+      if (String(values[i][0]).toLowerCase() === p.email) {           // update existing person
+        sheet.getRange(i + 1, 1, 1, row.length).setValues([row]);
+        return;
+      }
+    }
+    sheet.appendRow(row);                                             // or add a new one
+  } finally { lock.releaseLock(); }
+}
+
+function writeProfileHeader_(sheet) {
+  sheet.appendRow(['Email', 'Name', 'Age', 'Sex', 'Nationality', 'Taste', 'HeightCm', 'WeightKg',
+    'BMI', 'Category', 'Goal', 'ReminderHour', 'Reminders', 'Plan', 'Updated']);
+  sheet.setFrozenRows(1);
+}
+
+function readHistory_(email, limit) {
+  limit = limit || MEMORY_TURNS;
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CHATS_SHEET);
+  if (!sheet || sheet.getLastRow() &lt; 2) return [];
+  const last = sheet.getLastRow();
+  const first = Math.max(2, last - 399);
+  const rows = sheet.getRange(first, 1, last - first + 1, 4).getValues();
+  const mine = rows.filter(function (r) {
+    return String(r[1]).toLowerCase() === email &amp;&amp; (r[2] === 'student' || r[2] === 'coach');
+  }).map(function (r) { return { role: r[2], text: String(r[3]) }; });
+  return mine.slice(-limit);
+}
+
+function saveRow_(email, role, text) {
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(CHATS_SHEET) || ss.insertSheet(CHATS_SHEET);
+    if (sheet.getLastRow() === 0) { sheet.appendRow(['Time', 'Email', 'Role', 'Message']); sheet.setFrozenRows(1); }
+    sheet.appendRow([new Date(), email, role, safeCell_(text)]);
+  } finally { lock.releaseLock(); }
+}
+
+// ---------- EMAIL REMINDERS: a time-driven trigger ----------
+
+/** Run this ONCE to turn on daily email reminders (checks every hour). */
+function installDailyReminder() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'sendReminders') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('sendReminders').timeBased().everyHours(1).create();
+  Logger.log('Hourly reminder check installed.');
+}
+
+/** Emails each person whose chosen reminder hour matches the current hour. */
+function sendReminders() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PROFILE_SHEET);
+  if (!sheet || sheet.getLastRow() &lt; 2) return;
+  const hour = new Date().getHours();
+  const motivations = [
+    'Small steps every day add up to big change. You have got this!',
+    'A short walk today is a gift to tomorrow-you.',
+    'Drink some water and take three deep breaths. Nice work showing up.',
+    'Healthy is not a finish line; it is a habit. One good choice at a time.'
+  ];
+  const values = sheet.getDataRange().getValues();
+  for (let i = 1; i &lt; values.length; i++) {
+    const r = values[i];
+    const email = String(r[0]), reminders = String(r[12]), reminderHour = Number(r[11]), plan = String(r[13]);
+    if (reminders === 'yes' &amp;&amp; reminderHour === hour &amp;&amp; /@/.test(email)) {
+      const name = r[1] || 'there';
+      const motivation = motivations[Math.floor(Math.random() * motivations.length)];
+      MailApp.sendEmail({
+        to: email,
+        subject: 'Your Health Coach reminder for today',
+        body: 'Hi ' + name + ',\n\nHere is your plan for today:\n\n' + plan +
+          '\n\n' + motivation + '\n\n— Health Coach\n(This is general wellness support, not medical advice.)'
+      });
+    }
+  }
+}
+
+// ---------- small helpers ----------
+
+function normalizeEmail_(v) {
+  const s = String(v || '').trim().toLowerCase();
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) ? s : '';
+}
+function safeText_(v, fallback, max) {
+  const s = String(v == null ? '' : v).trim();
+  return s ? s.slice(0, max) : fallback;
+}
+function clampNum_(v, lo, hi, fallback) {
+  const n = Number(v);
+  if (isNaN(n)) return fallback;
+  return Math.min(hi, Math.max(lo, Math.round(n)));
+}
+function safeCell_(value) {
+  return /^[=+\-@]/.test(value) ? "'" + value : value;
+}
+function json_(object) {
+  return ContentService.createTextOutput(JSON.stringify(object)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Run this ONCE: creates the Profile and Chats sheets. */
+function setupSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let profile = ss.getSheetByName(PROFILE_SHEET);
+  if (!profile) { profile = ss.insertSheet(PROFILE_SHEET); writeProfileHeader_(profile); }
+  let chats = ss.getSheetByName(CHATS_SHEET);
+  if (!chats) { chats = ss.insertSheet(CHATS_SHEET); chats.appendRow(['Time', 'Email', 'Role', 'Message']); chats.setFrozenRows(1); }
+  Logger.log('Sheets ready. Now add your AI key in Project Settings &gt; Script properties.');
+}
+
+/**
+ * TEST THE AI — select  testAI  in the dropdown and press Run.
+ * Then open the Execution log (bottom of the editor). You should see a cheerful reply.
+ * This proves your OpenRouter key and the connection work, before you deploy.
+ */
+function testAI() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('OPENROUTER_KEY')) {
+    Logger.log('No OPENROUTER_KEY yet. Add it in Project Settings &gt; Script properties, then run testAI again.');
+    return;
+  }
+  try {
+    const reply = callOpenRouter_([
+      { role: 'system', content: 'You are a friendly health coach. Reply in ONE short, cheerful sentence.' },
+      { role: 'user', content: 'Say hello and suggest one healthy habit for a student.' }
+    ]);
+    Logger.log('SUCCESS - OpenRouter is working. The AI said:\n' + reply);
+  } catch (err) {
+    Logger.log('TEST FAILED: ' + err.message + '\n(Check the OPENROUTER_KEY and that you have internet.)');
+  }
+}
+</textarea>
+<textarea class="src" id="src-html">&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+&lt;meta charset="UTF-8" /&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1" /&gt;
+&lt;title&gt;Health Coach&lt;/title&gt;
+&lt;style&gt;
+  :root{
+    --bg:#EEF6F0; --card:#FFFFFF; --ink:#13241C; --dim:#4A5E55; --faint:#86998F;
+    --line:rgba(19,36,28,.12); --green:#0E9E6E; --green-d:#0A7A54; --teal:#0C8EAE; --amber:#DA7A06; --red:#C93A3F; --violet:#7C47E6;
+    --shadow:0 12px 34px rgba(19,36,28,.10);
+    --under:#2E6AF0; --normal:#0E9E6E; --over:#DA7A06; --obese:#C93A3F;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:start center;padding:clamp(12px,3vw,32px);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+    background:radial-gradient(60vw 60vw at 0% 0%,rgba(14,158,110,.16),transparent 60%),
+               radial-gradient(50vw 50vw at 100% 100%,rgba(12,142,174,.13),transparent 60%),var(--bg)}
+  main{width:100%;max-width:660px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+  header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(140deg,var(--green),var(--teal));color:#fff;display:grid;place-items:center;flex:none}
+  .logo svg{width:26px;height:26px}
+  h1{margin:0;font-size:1.2rem;letter-spacing:-.01em}
+  .sub{margin:.15rem 0 0;font-size:.82rem;color:var(--dim)}
+  .body{padding:clamp(16px,2.5vw,24px)}
+  label{display:block;font-size:.8rem;font-weight:600;color:var(--dim);margin:.8rem 0 .3rem}
+  input,select{width:100%;font:inherit;padding:.72em .9em;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  input:focus,select:focus,button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .bmi{margin-top:1rem;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#F5FAF7;display:flex;align-items:center;gap:16px}
+  .bmi .num{font-size:2rem;font-weight:800;min-width:72px;text-align:center;color:var(--faint)}
+  .bmi .meta{flex:1}
+  .bmi .cat{font-weight:700}
+  .gauge{height:10px;border-radius:99px;margin-top:8px;background:linear-gradient(90deg,var(--under) 0 25%,var(--normal) 25% 55%,var(--over) 55% 78%,var(--obese) 78% 100%);position:relative}
+  .gauge .pin{position:absolute;top:-4px;width:4px;height:18px;border-radius:3px;background:#13241C;transform:translateX(-2px);transition:left .3s}
+  .reminder{display:flex;align-items:center;gap:10px;margin-top:1rem;flex-wrap:wrap;font-size:.9rem;color:var(--dim)}
+  .reminder input[type=checkbox]{width:auto}
+  .reminder input[type=time]{width:auto}
+  button{font:inherit;font-weight:600;border:0;border-radius:12px;cursor:pointer}
+  #go{width:100%;margin-top:1.2rem;padding:.9em 1em;color:#fff;background:linear-gradient(95deg,var(--green),var(--teal))}
+  button:disabled{opacity:.55;cursor:wait}
+  #chatWrap{display:none}
+  #chat{display:flex;flex-direction:column;gap:10px;min-height:220px;max-height:46vh;overflow-y:auto;padding:4px 2px}
+  .msg{max-width:88%;padding:.7em 1em;border-radius:16px;line-height:1.55;font-size:.96rem;white-space:pre-wrap;word-wrap:break-word}
+  .me{align-self:flex-end;background:var(--green);color:#fff;border-bottom-right-radius:4px}
+  .coach{align-self:flex-start;background:#F0F6F3;border:1px solid var(--line);border-bottom-left-radius:4px}
+  .report{align-self:stretch;max-width:100%;background:#F6F1FE;border:1px solid rgba(124,71,230,.3);border-radius:14px}
+  .report b{color:var(--violet)}
+  .wait{color:var(--faint);font-style:italic}
+  .err{align-self:center;background:#FDF0F0;border:1px solid rgba(201,58,63,.35);color:var(--red);font-size:.88rem;border-radius:12px}
+  form.chatform{display:flex;gap:8px;margin-top:12px}
+  .chatform input{flex:1;min-width:0}
+  #send{padding:.78em 1.1em;color:#fff;background:linear-gradient(95deg,var(--green),var(--teal))}
+  .tools{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .ghost{padding:.6em 1em;font-size:.88rem;background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .ghost.rbtn{border-color:rgba(124,71,230,.45);color:var(--violet)}
+  footer{padding:12px 18px 16px;font-size:.74rem;color:var(--faint);border-top:1px solid var(--line);line-height:1.5}
+  .badge{display:inline-block;margin:12px 0 0;font-size:.74rem;padding:.3em .8em;border-radius:99px;background:rgba(218,122,6,.12);color:#9A5500}
+  .badge[hidden]{display:none}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main&gt;
+  &lt;header&gt;
+    &lt;div class="logo" aria-hidden="true"&gt;&lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"&gt;&lt;path d="M20.8 5.6a5.5 5.5 0 0 0-8.8 1.4A5.5 5.5 0 0 0 3.2 5.6 5.6 5.6 0 0 0 3 13c1.8 2.3 9 7.5 9 7.5s7.2-5.2 9-7.5a5.6 5.6 0 0 0-.2-7.4z"/&gt;&lt;/svg&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;h1&gt;Health Coach&lt;/h1&gt;&lt;p class="sub"&gt;Your friendly wellness buddy&lt;/p&gt;&lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;div class="body"&gt;
+    &lt;!-- PROFILE + BMI --&gt;
+    &lt;form id="form" autocomplete="off"&gt;
+      &lt;div class="row"&gt;
+        &lt;div&gt;&lt;label for="name"&gt;Your name&lt;/label&gt;&lt;input id="name" maxlength="40" placeholder="e.g. Sara" required /&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;label for="email"&gt;Email (for reminders)&lt;/label&gt;&lt;input id="email" type="email" placeholder="you@example.com" required /&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class="row3"&gt;
+        &lt;div&gt;&lt;label for="age"&gt;Age&lt;/label&gt;&lt;input id="age" type="number" min="5" max="100" placeholder="16" /&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;label for="sex"&gt;Sex&lt;/label&gt;&lt;select id="sex"&gt;&lt;option&gt;female&lt;/option&gt;&lt;option&gt;male&lt;/option&gt;&lt;option&gt;prefer not to say&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;label for="nationality"&gt;Nationality&lt;/label&gt;&lt;input id="nationality" maxlength="40" placeholder="Emirati" /&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div&gt;&lt;label for="taste"&gt;Food taste &amp;amp; limits&lt;/label&gt;&lt;input id="taste" maxlength="120" placeholder="vegetarian, loves rice, no nuts" /&gt;&lt;/div&gt;
+      &lt;div class="row3"&gt;
+        &lt;div&gt;&lt;label for="height"&gt;Height (cm)&lt;/label&gt;&lt;input id="height" type="number" min="80" max="230" placeholder="165" required /&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;label for="weight"&gt;Weight (kg)&lt;/label&gt;&lt;input id="weight" type="number" min="25" max="300" placeholder="58" required /&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;label for="goal"&gt;Main goal&lt;/label&gt;&lt;select id="goal"&gt;
+          &lt;option&gt;more energy&lt;/option&gt;&lt;option&gt;eat healthier&lt;/option&gt;&lt;option&gt;be more active&lt;/option&gt;
+          &lt;option&gt;build strength&lt;/option&gt;&lt;option&gt;sleep better&lt;/option&gt;&lt;option&gt;maintain weight&lt;/option&gt;
+        &lt;/select&gt;&lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class="bmi"&gt;
+        &lt;div class="num" id="bmiNum"&gt;--&lt;/div&gt;
+        &lt;div class="meta"&gt;
+          &lt;div&gt;Your BMI &lt;span class="cat" id="bmiCat" style="color:var(--faint)"&gt;fill in height &amp;amp; weight&lt;/span&gt;&lt;/div&gt;
+          &lt;div class="gauge"&gt;&lt;span class="pin" id="bmiPin" style="left:0%"&gt;&lt;/span&gt;&lt;/div&gt;
+          &lt;div style="font-size:.74rem;color:var(--faint);margin-top:6px"&gt;Adult guide only. Teens use age-and-sex charts. BMI is a rough screen, not a diagnosis.&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class="reminder"&gt;
+        &lt;label style="margin:0;display:flex;align-items:center;gap:8px;font-weight:600"&gt;&lt;input type="checkbox" id="remOn" /&gt; Email me a daily reminder&lt;/label&gt;
+        &lt;span&gt;at&lt;/span&gt;&lt;input type="time" id="remTime" value="07:00" /&gt;
+      &lt;/div&gt;
+
+      &lt;button id="go" type="submit"&gt;Get my plan&lt;/button&gt;
+      &lt;span id="practice" class="badge" hidden&gt;Practice mode: not connected to the back end yet&lt;/span&gt;
+    &lt;/form&gt;
+
+    &lt;!-- CHAT --&gt;
+    &lt;div id="chatWrap"&gt;
+      &lt;div id="chat" aria-live="polite"&gt;&lt;/div&gt;
+      &lt;form class="chatform" id="chatForm" autocomplete="off"&gt;
+        &lt;input id="msg" maxlength="600" placeholder="Ask about food, exercise, routine…" aria-label="Your question" required /&gt;
+        &lt;button id="send" type="submit"&gt;Ask&lt;/button&gt;
+      &lt;/form&gt;
+      &lt;div class="tools"&gt;
+        &lt;button class="ghost rbtn" id="reportBtn" type="button"&gt;My progress report&lt;/button&gt;
+        &lt;button class="ghost" id="restartBtn" type="button"&gt;Edit my details&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;footer&gt;General wellness support, not medical advice. For any health concern, pain, pregnancy, a medical condition or medication, see a doctor or a registered dietitian. Never type someone else's private health details.&lt;/footer&gt;
+&lt;/main&gt;
+
+&lt;script&gt;
+  // STEP 1: paste your Apps Script web app URL here (it ends in /exec).
+  // While it still says PASTE_..., the page runs in practice mode with sample answers,
+  // so you can always demonstrate it, even without internet.
+  const API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+  const practice = API_URL.indexOf('PASTE_') === 0;
+
+  const $ = function (id) { return document.getElementById(id); };
+  $('practice').hidden = !practice;
+
+  // ---- live BMI, computed right in the browser so people see the formula working ----
+  function liveBMI() {
+    const h = Number($('height').value), w = Number($('weight').value);
+    if (!(h &gt;= 80 &amp;&amp; h &lt;= 230) || !(w &gt;= 25 &amp;&amp; w &lt;= 300)) {
+      $('bmiNum').textContent = '--'; $('bmiNum').style.color = 'var(--faint)';
+      $('bmiCat').textContent = 'fill in height &amp; weight'; $('bmiCat').style.color = 'var(--faint)';
+      $('bmiPin').style.left = '0%'; return null;
+    }
+    const m = h / 100, bmi = Math.round((w / (m * m)) * 10) / 10;
+    let cat = 'normal weight', col = 'var(--normal)';
+    if (bmi &lt; 18.5) { cat = 'underweight'; col = 'var(--under)'; }
+    else if (bmi &lt; 25) { cat = 'normal weight'; col = 'var(--normal)'; }
+    else if (bmi &lt; 30) { cat = 'overweight'; col = 'var(--over)'; }
+    else { cat = 'obese'; col = 'var(--obese)'; }
+    $('bmiNum').textContent = bmi.toFixed(1); $('bmiNum').style.color = col;
+    $('bmiCat').textContent = cat; $('bmiCat').style.color = col;
+    const pct = Math.max(0, Math.min(100, ((bmi - 14) / (40 - 14)) * 100));  // map 14-40 onto the bar
+    $('bmiPin').style.left = pct + '%';
+    return bmi;
+  }
+  ['height', 'weight'].forEach(function (id) { $(id).addEventListener('input', liveBMI); });
+
+  // ---- talking to the back end (or faking it in practice mode) ----
+  async function call(payload) {
+    if (practice) {
+      await new Promise(function (r) { setTimeout(r, 800); });
+      return practiceReply(payload);
+    }
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+    return res.json();
+  }
+  function practiceReply(payload) {
+    if (payload.action === 'start') {
+      return { ok: true, bmi: liveBMI() || 21.3, category: $('bmiCat').textContent, healthy: '',
+        plan: 'Daily routine: a 10-minute morning stretch, a short walk after lunch, lights out by 10:30pm.\n' +
+          'Protein: aim for a steady daily amount spread across meals; good options are lentils, eggs and yoghurt.\n' +
+          'Foods: a vegetable rice bowl, a bean soup with bread, grilled chicken or paneer with salad.\n' +
+          'Exercise: brisk walking and 2 sets of wall push-ups.\n' +
+          'You are off to a great start — one small habit today beats a big plan tomorrow!\n\n(Sample answer from practice mode.)' };
+    }
+    if (payload.action === 'report') {
+      return { ok: true, chats: 3, report: 'What we talked about: your energy and simple meals.\nWins: you set a walking habit and asked about protein.\nNext step: add one vegetable to tomorrow\'s lunch.\n(Sample report from practice mode.)' };
+    }
+    return { ok: true, reply: 'Great question! A simple start is a bowl of lentils or yoghurt with fruit. (Sample answer from practice mode.)' };
+  }
+
+  function add(text, cls) {
+    const d = document.createElement('div'); d.className = 'msg ' + cls;
+    d.textContent = text; $('chat').appendChild(d); $('chat').scrollTop = $('chat').scrollHeight; return d;
+  }
+  function busy(on) { ['go', 'send', 'reportBtn'].forEach(function (id) { $(id).disabled = on; }); }
+  function payloadBase() {
+    return { email: $('email').value.trim() };
+  }
+
+  // ---- submit profile -&gt; get the plan ----
+  $('form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const bmi = liveBMI();
+    if (bmi === null) { alert('Please enter a sensible height and weight.'); return; }
+    busy(true);
+    const [hh] = $('remTime').value.split(':');
+    const payload = Object.assign(payloadBase(), {
+      action: 'start', name: $('name').value.trim(), age: $('age').value, sex: $('sex').value,
+      nationality: $('nationality').value.trim(), taste: $('taste').value.trim(), goal: $('goal').value,
+      heightCm: Number($('height').value), weightKg: Number($('weight').value),
+      reminders: $('remOn').checked, reminderHour: Number(hh)
+    });
+    try {
+      const data = await call(payload);
+      if (data &amp;&amp; data.ok) {
+        $('form').style.display = 'none'; $('chatWrap').style.display = 'block';
+        add('Here is your starter plan, ' + ($('name').value.trim() || 'friend') + ' (BMI ' + data.bmi + ', ' + data.category + '):', 'coach');
+        add(data.plan, 'coach');
+        if ($('remOn').checked &amp;&amp; !practice) add('I\'ll email your reminder each day at ' + $('remTime').value + '.', 'coach');
+        $('msg').focus();
+      } else { alert((data &amp;&amp; data.error) || 'Something went wrong. Please try again.'); }
+    } catch (err) { alert('Could not reach Health Coach. Check your internet and try again.'); }
+    finally { busy(false); }
+  });
+
+  // ---- ongoing chat ----
+  async function run(payload, onOk) {
+    busy(true); const wait = add('…', 'coach wait');
+    try {
+      const data = await call(payload); wait.remove();
+      if (data &amp;&amp; data.ok) onOk(data); else add((data &amp;&amp; data.error) || 'Something went wrong.', 'err');
+    } catch (err) { wait.remove(); add('Could not reach Health Coach. Check your internet and try again.', 'err'); }
+    finally { busy(false); $('msg').focus(); }
+  }
+  $('chatForm').addEventListener('submit', function (e) {
+    e.preventDefault(); const text = $('msg').value.trim(); if (!text) return;
+    $('msg').value = ''; add(text, 'me');
+    run(Object.assign(payloadBase(), { action: 'chat', message: text }), function (d) { add(d.reply, 'coach'); });
+  });
+  $('reportBtn').addEventListener('click', function () {
+    run(Object.assign(payloadBase(), { action: 'report' }), function (d) { add('Progress report\n' + d.report, 'report'); });
+  });
+  $('restartBtn').addEventListener('click', function () {
+    $('chatWrap').style.display = 'none'; $('form').style.display = 'block'; $('chat').textContent = '';
+  });
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</textarea>
+
+<script>
+  function fill(v,s){var a=document.getElementById(v),b=document.getElementById(s);if(a&&b)a.textContent=b.value;}
+  fill('view-gs','src-gs'); fill('view-html','src-html');
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var s=document.getElementById(btn.getAttribute('data-src')); if(!s) return;
+      var done=function(){var o=btn.textContent;btn.textContent='Copied ✓';btn.classList.add('done');
+        setTimeout(function(){btn.textContent=o;btn.classList.remove('done');},1500);};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s.value).then(done).catch(leg);}else leg();
+      function leg(){s.style.position='fixed';s.style.opacity='0';s.focus();s.select();try{document.execCommand('copy');done();}catch(e){}s.style.position='';}
+    });
+  });
+</script>
+</body>
+</html>
