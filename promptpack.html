@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Health Coach - The 5-Part Prompt (copy and paste)</title>
+<meta name="description" content="A copy-and-paste prompt in 5 parts (Role, Task, Context, Rules, Format) that tells any AI chat to build the Health Coach app." />
+<style>
+  :root{--bg:#F4F8F6;--card:#FFFFFF;--ink:#13241C;--dim:#45574F;--faint:#6B7B73;--line:rgba(19,36,28,.12);--green:#0E9E6E;--green-d:#0A7A54;--teal:#0C8EAE;--shadow:0 10px 30px rgba(19,36,28,.08);--radius:16px}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased;
+    background:radial-gradient(70vw 70vw at 100% -10%,rgba(14,158,110,.10),transparent 60%),radial-gradient(60vw 60vw at -10% 110%,rgba(12,142,174,.10),transparent 60%),var(--bg)}
+  .wrap{max-width:780px;margin:0 auto;padding:clamp(14px,3vw,30px)}
+  header.top{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+  .mark{width:52px;height:52px;border-radius:14px;flex:none;background:linear-gradient(140deg,var(--green),var(--teal));color:#fff;display:grid;place-items:center;box-shadow:var(--shadow)}
+  .mark svg{width:28px;height:28px}
+  .kicker{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--green-d);background:rgba(14,158,110,.12);padding:.26em .7em;border-radius:99px}
+  h1{margin:.2rem 0 0;font-size:clamp(1.35rem,4.2vw,1.8rem);letter-spacing:-.02em;line-height:1.2}
+  .sub{margin:.3rem 0 0;color:var(--dim);font-size:.95rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);margin:14px 0}
+  .card h2{margin:0 0 .4rem;font-size:1.05rem}
+  .card ol,.card ul{margin:.3rem 0;padding-left:1.25rem} .card li{margin:.3rem 0}
+  .btn{appearance:none;border:0;font:inherit;font-weight:700;cursor:pointer;border-radius:12px;padding:.75em 1.2em;min-height:46px;color:#fff;background:linear-gradient(95deg,var(--green),var(--teal));box-shadow:0 6px 16px rgba(14,158,110,.25);transition:transform .12s,filter .12s}
+  .btn:hover{filter:brightness(1.06)} .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:3px solid rgba(12,142,174,.5);outline-offset:2px}
+  .btn.big{width:100%;font-size:1.05rem;padding:.95em 1.2em}
+  .btn.copy{background:var(--c,var(--green));box-shadow:none;font-size:.9rem}
+  .btn.copy.light{background:#0E1B16;font-size:.82rem;min-height:40px;padding:.5em 1em}
+  .btn.done{background:#0A7A54!important}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.compare{grid-template-columns:1fr}}
+  .weak,.strong{border-radius:12px;padding:12px 14px;font-size:.9rem}
+  .weak{background:#FDF0F0;border:1px solid rgba(201,58,63,.3)}
+  .strong{background:#EEF8F2;border:1px solid rgba(14,158,110,.35)}
+  .weak b,.strong b{display:block;margin-bottom:.25rem}
+  .part{background:var(--card);border:1px solid var(--line);border-left:7px solid var(--c);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);margin:16px 0}
+  .phead{display:flex;gap:12px;align-items:flex-start}
+  .pn{flex:none;width:36px;height:36px;border-radius:11px;background:var(--c);color:#fff;font-weight:800;display:grid;place-items:center}
+  .part h2{margin:0;font-size:1.15rem;letter-spacing:.02em;display:flex;flex-wrap:wrap;align-items:baseline;gap:.2em .7em}
+  .pq{font-size:.9rem;font-weight:600;color:var(--c);letter-spacing:0}
+  .why{margin:.25rem 0 .6rem;font-size:.9rem;color:var(--dim)}
+  pre.pbox{margin:.5rem 0 .7rem;padding:14px 16px;background:#F7FAF8;border:1px solid var(--line);border-radius:12px;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;font:0.88rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#14231B;max-height:380px;overflow:auto}
+  pre.pbox.small{max-height:none;font-size:.84rem;margin:.3rem 0 .5rem}
+  .prow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .hint{font-size:.8rem;color:var(--faint)}
+  .stick{position:sticky;top:0;z-index:5;margin:0 -2px;padding:10px 2px;background:linear-gradient(var(--bg) 70%,transparent)}
+  .fixes{display:grid;gap:10px}
+  .fix{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+  .ftitle{font-weight:700;font-size:.92rem}
+  .safe{background:#FFF8EA;border:1px solid rgba(218,122,6,.35);border-radius:var(--radius);padding:14px 18px;margin:14px 0}
+  .safe h2{margin:0 0 .3rem;font-size:1.02rem} .safe ul{margin:.3rem 0;padding-left:1.2rem} .safe li{margin:.25rem 0}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#0E1B16;color:#fff;padding:.7em 1.2em;border-radius:12px;font-size:.92rem;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  footer{color:var(--faint);font-size:.78rem;text-align:center;padding:14px 0 40px}
+  @media print{.stick,.btn,.toast{display:none!important} pre.pbox{max-height:none} body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></div>
+    <div><span class="kicker">Student prompt pack</span><h1>Tell any AI to build the Health Coach</h1><p class="sub">One prompt, five parts. Copy it, paste it, and your AI writes the app.</p></div>
+  </header>
+
+  <div class="stick"><button class="btn big" id="copyAll" type="button">Copy all 5 parts</button></div>
+
+  <div class="card">
+    <h2>How to use this page (3 steps)</h2>
+    <ol>
+      <li>Open an AI chat your school allows (ChatGPT, Gemini, Claude, Copilot or another).</li>
+      <li>Press <b>Copy all 5 parts</b>, paste into the chat, and send. The AI replies with two files: <b>Code.gs</b> and <b>index.html</b>.</li>
+      <li>Follow the Student Guide. In <b>Step 2</b> paste your AI's <b>Code.gs</b>, and in <b>Step 7</b> paste your AI's <b>index.html</b>. If the AI's code gives errors, use the ready-made code in the guide instead.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Why five parts? Weak prompt vs strong prompt</h2>
+    <div class="compare">
+      <div class="weak"><b>Weak prompt</b>Make me a health app.<br><br><i>The AI has to guess everything: who it is for, what it does, how it looks.</i></div>
+      <div class="strong"><b>Strong prompt</b>Role, Task, Context, Rules and Format, in that order.<br><br><i>The AI guesses almost nothing, so you are much more likely to get code that works.</i></div>
+    </div>
+  </div>
+
+  <div class="safe">
+    <h2>Stay safe</h2>
+    <ul>
+      <li>Use <b>pretend details only</b>: a made-up name and an email like <b>fox42@example.com</b>. Never your real email, phone number or health details.</li>
+      <li><b>Never paste an API key</b> into an AI chat or into index.html. Your teacher keeps the key in Script properties.</li>
+      <li>This app is general wellness education. It is <b>not medical advice</b>.</li>
+      <li>AI can make mistakes. Always run <b>setupSheets</b> and <b>testAI</b>, and read the code before you trust it.</li>
+    </ul>
+  </div>
+
+  <section class="part" id="part-role" style="--c:#0C8EAE">
+    <div class="phead">
+      <span class="pn">1</span>
+      <div><h2>ROLE <span class="pq">Who should the AI be?</span></h2><p class="why">A role tells the AI how to behave. A "coding teacher for beginners" explains things simply. A "random stranger" will not.</p></div>
+    </div>
+    <pre class="pbox" id="txt-role" tabindex="0">You are a friendly, patient coding teacher and an expert in Google Apps Script, HTML, CSS and JavaScript.
+You are helping a school student (Grade 11-12, complete beginner) build their first AI app.
+You write clean code with short, simple comments, and you never skip any part of the code.</pre>
+    <div class="prow"><button class="btn copy" type="button" data-src="txt-role">Copy Part 1</button><span class="hint">Or press <b>Copy all 5 parts</b> at the top.</span></div>
+  </section>
+  <section class="part" id="part-task" style="--c:#0E9E6E">
+    <div class="phead">
+      <span class="pn">2</span>
+      <div><h2>TASK <span class="pq">What should the AI do?</span></h2><p class="why">The task is the job. Be specific: list the features one by one, so nothing is left to guess.</p></div>
+    </div>
+    <pre class="pbox" id="txt-task" tabindex="0">Build a chatbot web app called "Health Coach". It has TWO files:
+
+FILE 1 - Code.gs: the "back end". It runs in Google Apps Script, is connected to a Google Sheet (its memory) and to OpenRouter (the AI brain).
+FILE 2 - index.html: the "front end". ONE page with the CSS and JavaScript inside it, which I can paste into Google Sites (Insert &gt; Embed &gt; Embed code).
+
+The app must do these things:
+1. Ask for: name, email, age, sex, nationality, food taste and limits, height (cm), weight (kg), main goal, and an optional "email me a daily reminder" box with a time.
+2. Show a LIVE BMI number, a colour bar and the category while the student types height and weight.
+3. When the student presses "Get my plan", the back end calculates BMI with maths (not with AI), asks the AI for a starter plan and sends it back. The plan must use these headings in this order: Daily routine, Protein, Foods, Exercise, then one line of motivation.
+4. Show the plan in the chat AND in a big "Meal plan window" (a panel on top of the page, with a title bar, a close button, A- and A+ text-size buttons and a Print button) so the whole class can read it on the projector. Add a "Meal plan window" button to open it again.
+5. Let the student chat with the coach. The coach remembers the last 12 messages.
+6. A "My progress report" button: a short, encouraging summary of the chat (what we talked about, wins, next step).
+7. Save every profile and every chat message in the Google Sheet. If the same email is used again, UPDATE that person's row (never make a copy) and greet them with "Welcome back". A new email gets "Nice to meet you".
+8. Include a function setupSheets() that creates the sheets "Profile" and "Chats" with header rows, and a function testAI() that checks the AI key works and writes the result in the log.
+9. Optional: installDailyReminder() and sendReminders() that email the saved plan to people who ticked the reminder box.
+10. An "Edit my details" button to go back to the form.</pre>
+    <div class="prow"><button class="btn copy" type="button" data-src="txt-task">Copy Part 2</button><span class="hint">Or press <b>Copy all 5 parts</b> at the top.</span></div>
+  </section>
+  <section class="part" id="part-context" style="--c:#2E6AF0">
+    <div class="phead">
+      <span class="pn">3</span>
+      <div><h2>CONTEXT <span class="pq">What should the AI know?</span></h2><p class="why">Context is the background story. The AI cannot see your screen, your school or your tools, so tell it.</p></div>
+    </div>
+    <pre class="pbox" id="txt-context" tabindex="0">- This is for a 1-hour school workshop. The students are 16-18 years old.
+- How the app is put together (the "body" of the app):
+  Brain = an OpenRouter AI model (default model name: openrouter/free)
+  Memory = a Google Sheet
+  Spinal cord = Google Apps Script published as a Web App
+  Nerves = the Web App link, which ends in /exec (this is the API)
+  Face = the index.html page
+- OpenRouter address: https://openrouter.ai/api/v1/chat/completions with the header Authorization: Bearer YOUR_KEY
+- The key is stored in Apps Script &gt; Project Settings &gt; Script properties with the name OPENROUTER_KEY (an optional property called MODEL can change the model). The code must read the key from there.
+- In index.html, the first line of the script must be: const API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+  If it still starts with PASTE_, the page runs in "Practice mode": it shows sample answers by itself (after a short delay) and a small "Practice mode" badge, so the demo works even without the back end.
+- The page sends POST requests to API_URL with JSON text and NO special headers. The "action" is 'start', 'chat' or 'report'. Each request includes the person's email.
+- The back end answers with JSON: { ok:true, ... } or { ok:false, error:'friendly message' }. The 'start' answer includes: record ('created' or 'updated'), bmi, category, healthy (a healthy weight range) and plan.
+- Free AI models are shared with many people, so they are sometimes busy.</pre>
+    <div class="prow"><button class="btn copy" type="button" data-src="txt-context">Copy Part 3</button><span class="hint">Or press <b>Copy all 5 parts</b> at the top.</span></div>
+  </section>
+  <section class="part" id="part-rules" style="--c:#DA7A06">
+    <div class="phead">
+      <span class="pn">4</span>
+      <div><h2>RULES <span class="pq">What must the AI never do?</span></h2><p class="why">Rules keep the app safe and working. They are the "never do this" list. Health apps need strong rules.</p></div>
+    </div>
+    <pre class="pbox" id="txt-rules" tabindex="0">SAFETY RULES for the coach (write them inside the coach's own instructions in Code.gs):
+- Say clearly that this is general wellness information, NOT medical advice.
+- Never suggest crash diets or very low calorie goals. Never diagnose. Never suggest medicines or supplements.
+- Protein is only a GENERAL range (about 0.8 to 1.2 g per kg per day for most adults), with foods from the student's own cuisine.
+- Be kind. Never shame anyone's weight. If someone sounds upset or mentions an eating problem, be gentle, skip the numbers and suggest talking to a trusted adult or a doctor.
+- Keep answers short and positive (2 to 4 sentences, or a tidy list).
+
+CODING RULES:
+- Never use alert(), confirm() or prompt(). Show every message ON the page (Google Sites blocks pop-ups).
+- Never put the API key in index.html or in the code. Only read it from Script properties.
+- Use no outside libraries and no images. Everything lives in the two files.
+- Calculate BMI with maths in the back end. Never ask the AI for the number.
+- If the AI is busy (HTTP 429 or any 5xx), try again up to 3 times with a short wait, then show a friendly message. For a wrong key (401), stop at once.
+- On the page: show "Working..." while waiting, stop waiting after 75 seconds with a clear message, and always switch the buttons back on.
+- Use textContent (not innerHTML) for anything that comes from the student or the AI.
+- Wrap the back end in try/catch. Never show raw error text to the student.
+- Protect the Sheet: if a saved value starts with = + - or @, put a ' in front of it.
+- Do not skip any function. Never write "rest of the code here".</pre>
+    <div class="prow"><button class="btn copy" type="button" data-src="txt-rules">Copy Part 4</button><span class="hint">Or press <b>Copy all 5 parts</b> at the top.</span></div>
+  </section>
+  <section class="part" id="part-format" style="--c:#7A4FE0">
+    <div class="phead">
+      <span class="pn">5</span>
+      <div><h2>FORMAT <span class="pq">How should the answer look?</span></h2><p class="why">Format tells the AI how to arrange its answer, so you can copy the code straight into the right place.</p></div>
+    </div>
+    <pre class="pbox" id="txt-format" tabindex="0">Answer in this order:
+1. A summary of what you built, in 3 short bullet points, in simple words.
+2. FILE 1: Code.gs - complete, in ONE code block.
+3. FILE 2: index.html - complete, in ONE code block.
+4. Setup steps: a numbered list of at most 8 short steps (create the Sheet, paste Code.gs, run setupSheets, add OPENROUTER_KEY, run testAI, deploy as a Web App, paste the link into API_URL, embed in Google Sites).
+5. A test checklist with 5 items so I can check that it works.
+
+If your answer is too long, stop after a COMPLETE file and write: Type continue for the next part. Then carry on exactly where you stopped.
+Use simple words and keep explanations short.</pre>
+    <div class="prow"><button class="btn copy" type="button" data-src="txt-format">Copy Part 5</button><span class="hint">Or press <b>Copy all 5 parts</b> at the top.</span></div>
+  </section>
+
+  <div class="card">
+    <button class="btn big" id="copyAll2" type="button">Copy all 5 parts</button>
+    <p class="hint" style="margin:.6rem 0 0">The copy contains the five labelled parts, one after the other. Paste it as <b>one message</b>.</p>
+  </div>
+
+  <div class="card">
+    <h2>If something goes wrong: copy a fix prompt</h2>
+    <p class="hint" style="margin:0 0 .6rem">Send these in the same chat, right after the AI's answer.</p>
+    <div class="fixes">
+    <div class="fix"><div class="ftitle">The AI stopped halfway</div><pre class="pbox small" id="fix-0" tabindex="0">Continue exactly where you stopped. Do not repeat what you already sent.</pre><button class="btn copy light" type="button" data-src="fix-0">Copy</button></div>
+    <div class="fix"><div class="ftitle">The Get my plan button does nothing</div><pre class="pbox small" id="fix-1" tabindex="0">In index.html, the "Get my plan" button does nothing when something goes wrong. Show every error ON the page (no alert) and show "Working..." while waiting. Send me the complete corrected index.html in one code block.</pre><button class="btn copy light" type="button" data-src="fix-1">Copy</button></div>
+    <div class="fix"><div class="ftitle">I got an error message</div><pre class="pbox small" id="fix-2" tabindex="0">I got this error message:
+
+PASTE THE ERROR HERE
+
+Explain what it means in one simple sentence, then send the complete corrected file in one code block.</pre><button class="btn copy light" type="button" data-src="fix-2">Copy</button></div>
+    <div class="fix"><div class="ftitle">I do not understand the code</div><pre class="pbox small" id="fix-3" tabindex="0">Explain Code.gs to me like I am 12 years old. Go function by function, with one simple real-life example for each (like a kitchen, a school office or a body).</pre><button class="btn copy light" type="button" data-src="fix-3">Copy</button></div>
+    <div class="fix"><div class="ftitle">Make it mine (after it works)</div><pre class="pbox small" id="fix-4" tabindex="0">My Health Coach works. Add ONE new feature: a "Water tracker" card where I tick a glass for each cup I drink today. Keep everything else the same and send the complete updated index.html.</pre><button class="btn copy light" type="button" data-src="fix-4">Copy</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Try it yourself (prompt engineering practice)</h2>
+    <ul>
+      <li><b>Change the Role</b> to "a funny football coach" and build it again. What changes in the coach's replies?</li>
+      <li><b>Delete the Rules</b> part and compare the two answers. Which one is safer? Which one is more useful?</li>
+      <li><b>Change the Format</b> to "only give me index.html". What happens to the answer?</li>
+      <li>Write your own five-part prompt for a new coach, such as <b>sleep</b>, <b>water</b> or <b>screen time</b>.</li>
+    </ul>
+  </div>
+
+  <footer>Health Coach workshop - student prompt pack. General wellness education, not medical advice.</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var toast = document.getElementById('toast'), tt;
+  function say(msg) { toast.textContent = msg; toast.classList.add('show'); clearTimeout(tt); tt = setTimeout(function () { toast.classList.remove('show'); }, 2600); }
+  function legacy(text, ok, fail) {
+    var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0'; document.body.appendChild(ta); ta.focus(); ta.select();
+    var good = false; try { good = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta); good ? ok() : fail();
+  }
+  function copyText(text, ok, fail) {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok).catch(function () { legacy(text, ok, fail); });
+    else legacy(text, ok, fail);
+  }
+  function pick(el) { var r = document.createRange(); r.selectNodeContents(el); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+  function allText() {
+    var out = [];
+    document.querySelectorAll('.part').forEach(function (sec, i) {
+      var name = sec.querySelector('h2').firstChild.textContent.trim();
+      out.push('=== PART ' + (i + 1) + ': ' + name + ' ===\n' + sec.querySelector('pre.pbox').textContent);
+    });
+    return out.join('\n\n') + '\n';
+  }
+  function flash(btn, label, orig) { btn.textContent = label; btn.classList.add('done'); setTimeout(function () { btn.textContent = orig; btn.classList.remove('done'); }, 1800); }
+  function wire(btn, getText, getEl, okMsg) {
+    var orig = btn.textContent;
+    btn.addEventListener('click', function () {
+      copyText(getText(), function () { flash(btn, 'Copied!', orig); say(okMsg); },
+        function () { if (getEl) pick(getEl()); say('Your browser blocked copying. The text is selected: press Ctrl+C (or Copy).'); });
+    });
+  }
+  wire(document.getElementById('copyAll'), allText, function () { return document.querySelector('.wrap'); }, 'All 5 parts copied. Now paste into your AI chat.');
+  wire(document.getElementById('copyAll2'), allText, function () { return document.querySelector('.wrap'); }, 'All 5 parts copied. Now paste into your AI chat.');
+  document.querySelectorAll('.btn.copy').forEach(function (b) {
+    var el = document.getElementById(b.getAttribute('data-src'));
+    wire(b, function () { return el.textContent; }, function () { return el; }, 'Copied. Paste it into your AI chat.');
+  });
+})();
+</script>
+</body>
+</html>
