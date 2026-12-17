@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Health Coach</title>
+<style>
+  :root{
+    --bg:#EEF6F0; --card:#FFFFFF; --ink:#13241C; --dim:#4A5E55; --faint:#86998F;
+    --line:rgba(19,36,28,.12); --green:#0E9E6E; --green-d:#0A7A54; --teal:#0C8EAE; --amber:#DA7A06; --red:#C93A3F; --violet:#7C47E6;
+    --shadow:0 12px 34px rgba(19,36,28,.10);
+    --under:#2E6AF0; --normal:#0E9E6E; --over:#DA7A06; --obese:#C93A3F;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:start center;padding:clamp(12px,3vw,32px);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+    background:radial-gradient(60vw 60vw at 0% 0%,rgba(14,158,110,.16),transparent 60%),
+               radial-gradient(50vw 50vw at 100% 100%,rgba(12,142,174,.13),transparent 60%),var(--bg)}
+  main{width:100%;max-width:660px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+  header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(140deg,var(--green),var(--teal));color:#fff;display:grid;place-items:center;flex:none}
+  .logo svg{width:26px;height:26px}
+  h1{margin:0;font-size:1.2rem;letter-spacing:-.01em}
+  .sub{margin:.15rem 0 0;font-size:.82rem;color:var(--dim)}
+  .body{padding:clamp(16px,2.5vw,24px)}
+  label{display:block;font-size:.8rem;font-weight:600;color:var(--dim);margin:.8rem 0 .3rem}
+  input,select{width:100%;font:inherit;padding:.72em .9em;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  input:focus,select:focus,button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .bmi{margin-top:1rem;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#F5FAF7;display:flex;align-items:center;gap:16px}
+  .bmi .num{font-size:2rem;font-weight:800;min-width:72px;text-align:center;color:var(--faint)}
+  .bmi .meta{flex:1}
+  .bmi .cat{font-weight:700}
+  .gauge{height:10px;border-radius:99px;margin-top:8px;background:linear-gradient(90deg,var(--under) 0 25%,var(--normal) 25% 55%,var(--over) 55% 78%,var(--obese) 78% 100%);position:relative}
+  .gauge .pin{position:absolute;top:-4px;width:4px;height:18px;border-radius:3px;background:#13241C;transform:translateX(-2px);transition:left .3s}
+  .reminder{display:flex;align-items:center;gap:10px;margin-top:1rem;flex-wrap:wrap;font-size:.9rem;color:var(--dim)}
+  .reminder input[type=checkbox]{width:auto}
+  .reminder input[type=time]{width:auto}
+  button{font:inherit;font-weight:600;border:0;border-radius:12px;cursor:pointer}
+  #go{width:100%;margin-top:1.2rem;padding:.9em 1em;color:#fff;background:linear-gradient(95deg,var(--green),var(--teal))}
+  button:disabled{opacity:.55;cursor:wait}
+  #chatWrap{display:none}
+  #chat{display:flex;flex-direction:column;gap:10px;min-height:220px;max-height:46vh;overflow-y:auto;padding:4px 2px}
+  .msg{max-width:88%;padding:.7em 1em;border-radius:16px;line-height:1.55;font-size:.96rem;white-space:pre-wrap;word-wrap:break-word}
+  .me{align-self:flex-end;background:var(--green);color:#fff;border-bottom-right-radius:4px}
+  .coach{align-self:flex-start;background:#F0F6F3;border:1px solid var(--line);border-bottom-left-radius:4px}
+  .report{align-self:stretch;max-width:100%;background:#F6F1FE;border:1px solid rgba(124,71,230,.3);border-radius:14px}
+  .report b{color:var(--violet)}
+  .wait{color:var(--faint);font-style:italic}
+  .err{align-self:center;background:#FDF0F0;border:1px solid rgba(201,58,63,.35);color:var(--red);font-size:.88rem;border-radius:12px}
+  form.chatform{display:flex;gap:8px;margin-top:12px}
+  .chatform input{flex:1;min-width:0}
+  #send{padding:.78em 1.1em;color:#fff;background:linear-gradient(95deg,var(--green),var(--teal))}
+  .tools{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .ghost{padding:.6em 1em;font-size:.88rem;background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .ghost.rbtn{border-color:rgba(124,71,230,.45);color:var(--violet)}
+  footer{padding:12px 18px 16px;font-size:.74rem;color:var(--faint);border-top:1px solid var(--line);line-height:1.5}
+  .badge{display:inline-block;margin:12px 0 0;font-size:.74rem;padding:.3em .8em;border-radius:99px;background:rgba(218,122,6,.12);color:#9A5500}
+  .badge[hidden]{display:none}
+
+  /* ===== Meal plan window (big on-screen display of the plan) ===== */
+  .mw{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:2vh 2vw;background:rgba(10,24,18,.58)}
+  .mw[hidden]{display:none}
+  .mw-win{width:min(1120px,96vw);max-height:94vh;display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.35);border:1px solid var(--line)}
+  .mw-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;background:linear-gradient(95deg,var(--green),var(--teal));color:#fff}
+  .mw-dots{display:flex;gap:6px}.mw-dots i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.55)}
+  .mw-title{flex:1;font-weight:700;font-size:1rem;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mw-tools{display:flex;gap:6px}
+  .mw-tools button{min-width:38px;padding:.4em .7em;border-radius:9px;background:rgba(255,255,255,.18);color:#fff;font-size:.9rem}
+  .mw-tools button:hover{background:rgba(255,255,255,.32)}
+  .mw-body{padding:.9em 1.1em 1em;overflow:auto;font-size:1.05rem;line-height:1.42;background:#F7FBF8}
+  .mw-sum{display:flex;align-items:center;gap:1em;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:1em;padding:.6em 1em;margin-bottom:.8em}
+  .mw-bmi{min-width:3em;height:3em;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.25em;color:#fff;background:var(--faint)}
+  .mw-sum h2{margin:0;font-size:1.25em;letter-spacing:-.01em}
+  .mw-sum p{margin:.15em 0 0;color:var(--dim);font-size:.82em}
+  .mw-chip{display:inline-block;margin-left:.4em;padding:.1em .7em;border-radius:99px;font-size:.8em;font-weight:700;color:#fff}
+  .mw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18em),1fr));gap:.8em}
+  .mw-card{background:#fff;border:1px solid var(--line);border-radius:1em;padding:.7em 1em .8em;border-top:.32em solid var(--green)}
+  .mw-card h3{margin:0 0 .4em;font-size:1em;letter-spacing:.02em;text-transform:uppercase;color:var(--dim)}
+  .mw-card.wide{grid-column:1/-1}
+  .mw-card.c-teal{border-top-color:var(--teal)}.mw-card.c-violet{border-top-color:var(--violet)}.mw-card.c-amber{border-top-color:var(--amber)}
+  .mw-meals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr));gap:.8em}
+  .mw-meal{border-radius:.8em;padding:.7em .9em;background:#F0F6F3;border:1px solid var(--line)}
+  .mw-tag{display:block;font-size:.72em;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--green-d);margin-bottom:.25em}
+  .mw-meal p{margin:0;font-size:1em}
+  .mw-card ul,.mw-card ol{margin:0;padding-left:1.25em}.mw-card li{margin:.28em 0}
+  .mw-steps{list-style:none;padding:0!important;counter-reset:s}
+  .mw-steps li{counter-increment:s;display:flex;gap:.7em;align-items:flex-start}
+  .mw-steps li:before{content:counter(s);flex:none;width:1.7em;height:1.7em;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;font-size:.85em;display:grid;place-items:center;margin-top:.1em}
+  .mw-card p.lead{margin:0 0 .4em}
+  .mw-mot{margin-top:.8em;padding:.7em 1.1em;border-radius:1em;color:#fff;font-weight:700;font-size:1.1em;background:linear-gradient(95deg,var(--violet),var(--teal))}
+  .mw-foot{margin-top:1em;font-size:.72em;color:var(--dim)}
+  .mw-foot details{margin-top:.4em}.mw-foot pre{white-space:pre-wrap;font:inherit;background:#fff;border:1px solid var(--line);border-radius:.6em;padding:.6em .8em}
+  @media print{
+    body>main{display:none}
+    .mw{position:static;background:none;padding:0;display:block}
+    .mw-win{box-shadow:none;border:0;max-height:none}
+    .mw-tools{display:none}
+  }
+  .formmsg{margin-top:.9rem;padding:.7em 1em;border-radius:12px;font-size:.92rem;line-height:1.45}
+  .formmsg[hidden]{display:none}
+  .formmsg.info{background:#EEF6F0;border:1px solid var(--line);color:var(--dim)}
+  .formmsg.bad{background:#FDF0F0;border:1px solid rgba(201,58,63,.35);color:var(--red)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 5.6a5.5 5.5 0 0 0-8.8 1.4A5.5 5.5 0 0 0 3.2 5.6 5.6 5.6 0 0 0 3 13c1.8 2.3 9 7.5 9 7.5s7.2-5.2 9-7.5a5.6 5.6 0 0 0-.2-7.4z"/></svg></div>
+    <div><h1>Health Coach</h1><p class="sub">Your friendly wellness buddy</p></div>
+  </header>
+
+  <div class="body">
+    <!-- PROFILE + BMI -->
+    <form id="form" autocomplete="off">
+      <div class="row">
+        <div><label for="name">Your name</label><input id="name" maxlength="40" placeholder="e.g. Sara" required /></div>
+        <div><label for="email">Email (for reminders)</label><input id="email" type="email" placeholder="you@example.com" required /></div>
+      </div>
+      <div class="row3">
+        <div><label for="age">Age</label><input id="age" type="number" min="5" max="100" placeholder="16" /></div>
+        <div><label for="sex">Sex</label><select id="sex"><option>female</option><option>male</option><option>prefer not to say</option></select></div>
+        <div><label for="nationality">Nationality</label><input id="nationality" maxlength="40" placeholder="Emirati" /></div>
+      </div>
+      <div><label for="taste">Food taste &amp; limits</label><input id="taste" maxlength="120" placeholder="vegetarian, loves rice, no nuts" /></div>
+      <div class="row3">
+        <div><label for="height">Height (cm)</label><input id="height" type="number" min="80" max="230" placeholder="165" required /></div>
+        <div><label for="weight">Weight (kg)</label><input id="weight" type="number" min="25" max="300" placeholder="58" required /></div>
+        <div><label for="goal">Main goal</label><select id="goal">
+          <option>more energy</option><option>eat healthier</option><option>be more active</option>
+          <option>build strength</option><option>sleep better</option><option>maintain weight</option>
+        </select></div>
+      </div>
+
+      <div class="bmi">
+        <div class="num" id="bmiNum">--</div>
+        <div class="meta">
+          <div>Your BMI <span class="cat" id="bmiCat" style="color:var(--faint)">fill in height &amp; weight</span></div>
+          <div class="gauge"><span class="pin" id="bmiPin" style="left:0%"></span></div>
+          <div style="font-size:.74rem;color:var(--faint);margin-top:6px">Adult guide only. Teens use age-and-sex charts. BMI is a rough screen, not a diagnosis.</div>
+        </div>
+      </div>
+
+      <div class="reminder">
+        <label style="margin:0;display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="remOn" /> Email me a daily reminder</label>
+        <span>at</span><input type="time" id="remTime" value="07:00" />
+      </div>
+
+      <div id="formMsg" class="formmsg" role="status" aria-live="polite" hidden></div>
+      <button id="go" type="submit">Get my plan</button>
+      <span id="practice" class="badge" hidden>Practice mode: not connected to the back end yet</span>
+    </form>
+
+    <!-- CHAT -->
+    <div id="chatWrap">
+      <div id="chat" aria-live="polite"></div>
+      <form class="chatform" id="chatForm" autocomplete="off">
+        <input id="msg" maxlength="600" placeholder="Ask about food, exercise, routine…" aria-label="Your question" required />
+        <button id="send" type="submit">Ask</button>
+      </form>
+      <div class="tools">
+        <button class="ghost" id="mealBtn" type="button">Meal plan window</button>
+        <button class="ghost rbtn" id="reportBtn" type="button">My progress report</button>
+        <button class="ghost" id="restartBtn" type="button">Edit my details</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>General wellness support, not medical advice. For any health concern, pain, pregnancy, a medical condition or medication, see a doctor or a registered dietitian. Never type someone else's private health details.</footer>
+</main>
+
+<div id="mealWin" class="mw" hidden role="dialog" aria-modal="true" aria-labelledby="mwTitle">
+  <div class="mw-win">
+    <div class="mw-bar">
+      <span class="mw-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="mw-title" id="mwTitle">Meal plan</span>
+      <span class="mw-tools">
+        <button type="button" id="mwSmall" aria-label="Smaller text">A−</button>
+        <button type="button" id="mwBig" aria-label="Bigger text">A+</button>
+        <button type="button" id="mwPrint">Print</button>
+        <button type="button" id="mwClose" aria-label="Close window">✕</button>
+      </span>
+    </div>
+    <div class="mw-body" id="mwBody" tabindex="-1"></div>
+  </div>
+</div>
+<script>
+  // STEP 1: paste your Apps Script web app URL here (it ends in /exec).
+  // While it still says PASTE_..., the page runs in practice mode with sample answers,
+  // so you can always demonstrate it, even without internet.
+  const API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+  const practice = API_URL.indexOf('PASTE_') === 0;
+  const WAIT_MS = 75000;   // give up waiting after 75 seconds and say so on screen
+
+  const $ = function (id) { return document.getElementById(id); };
+  $('practice').hidden = !practice;
+
+  // ---- live BMI, computed right in the browser so people see the formula working ----
+  function liveBMI() {
+    const h = Number($('height').value), w = Number($('weight').value);
+    if (!(h >= 80 && h <= 230) || !(w >= 25 && w <= 300)) {
+      $('bmiNum').textContent = '--'; $('bmiNum').style.color = 'var(--faint)';
+      $('bmiCat').textContent = 'fill in height & weight'; $('bmiCat').style.color = 'var(--faint)';
+      $('bmiPin').style.left = '0%'; return null;
+    }
+    const m = h / 100, bmi = Math.round((w / (m * m)) * 10) / 10;
+    let cat = 'normal weight', col = 'var(--normal)';
+    if (bmi < 18.5) { cat = 'underweight'; col = 'var(--under)'; }
+    else if (bmi < 25) { cat = 'normal weight'; col = 'var(--normal)'; }
+    else if (bmi < 30) { cat = 'overweight'; col = 'var(--over)'; }
+    else { cat = 'obese'; col = 'var(--obese)'; }
+    $('bmiNum').textContent = bmi.toFixed(1); $('bmiNum').style.color = col;
+    $('bmiCat').textContent = cat; $('bmiCat').style.color = col;
+    const pct = Math.max(0, Math.min(100, ((bmi - 14) / (40 - 14)) * 100));  // map 14-40 onto the bar
+    $('bmiPin').style.left = pct + '%';
+    return bmi;
+  }
+  ['height', 'weight'].forEach(function (id) { $(id).addEventListener('input', liveBMI); });
+
+  // ---- talking to the back end (or faking it in practice mode) ----
+  async function call(payload) {
+    if (practice) {
+      await new Promise(function (r) { setTimeout(r, 800); });
+      return practiceReply(payload);
+    }
+    const ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, WAIT_MS);
+    try {
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload), signal: ctl.signal });
+      return await res.json();
+    } finally { clearTimeout(timer); }
+  }
+  function practiceReply(payload) {
+    if (payload.action === 'start') {
+      return { ok: true, bmi: liveBMI() || 21.3, category: $('bmiCat').textContent, healthy: '',
+        plan: 'Daily routine: a 10-minute morning stretch, a short walk after lunch, lights out by 10:30pm.\n' +
+          'Protein: aim for a steady daily amount spread across meals; good options are lentils, eggs and yoghurt.\n' +
+          'Foods: a vegetable rice bowl, a bean soup with bread, grilled chicken or paneer with salad.\n' +
+          'Exercise: brisk walking and 2 sets of wall push-ups.\n' +
+          'You are off to a great start — one small habit today beats a big plan tomorrow!\n\n(Sample answer from practice mode.)' };
+    }
+    if (payload.action === 'report') {
+      return { ok: true, chats: 3, report: 'What we talked about: your energy and simple meals.\nWins: you set a walking habit and asked about protein.\nNext step: add one vegetable to tomorrow\'s lunch.\n(Sample report from practice mode.)' };
+    }
+    return { ok: true, reply: 'Great question! A simple start is a bowl of lentils or yoghurt with fruit. (Sample answer from practice mode.)' };
+  }
+
+  function add(text, cls) {
+    const d = document.createElement('div'); d.className = 'msg ' + cls;
+    d.textContent = text; $('chat').appendChild(d); $('chat').scrollTop = $('chat').scrollHeight; return d;
+  }
+  function busy(on) { ['go', 'send', 'reportBtn'].forEach(function (id) { $(id).disabled = on; }); }
+  function payloadBase() {
+    return { email: $('email').value.trim() };
+  }
+
+  // ---- submit profile -> get the plan ----
+  $('form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const bmi = liveBMI();
+    if (bmi === null) { formMsg('Please enter a sensible height and weight.', 'bad'); return; }
+    busy(true); formMsg('Building your plan… the free AI can take up to 30 seconds.', 'info');
+    $('go').textContent = 'Working…';
+    const slow = setTimeout(function () { formMsg('Still working… free AI models are shared, so this can take a little longer.', 'info'); }, 12000);
+    const [hh] = $('remTime').value.split(':');
+    const payload = Object.assign(payloadBase(), {
+      action: 'start', name: $('name').value.trim(), age: $('age').value, sex: $('sex').value,
+      nationality: $('nationality').value.trim(), taste: $('taste').value.trim(), goal: $('goal').value,
+      heightCm: Number($('height').value), weightKg: Number($('weight').value),
+      reminders: $('remOn').checked, reminderHour: Number(hh)
+    });
+    try {
+      const data = await call(payload);
+      if (data && data.ok) {
+        formMsg('');
+        $('form').style.display = 'none'; $('chatWrap').style.display = 'block';
+        const who = $('name').value.trim() || 'friend';
+        const hello = data.record === 'updated' ? 'Welcome back, ' + who + '! I found your earlier record and updated it. '
+          : data.record === 'created' ? 'Nice to meet you, ' + who + '! I saved you as a new record. ' : '';
+        add(hello + 'Here is your starter plan (BMI ' + data.bmi + ', ' + data.category + '):', 'coach');
+        add(data.plan, 'coach');
+        if (window.showMealPlan) window.showMealPlan({ name: $('name').value.trim(), bmi: data.bmi, category: data.category, healthy: data.healthy, goal: $('goal').value, plan: data.plan });
+        if ($('remOn').checked && !practice) add('I\'ll email your reminder each day at ' + $('remTime').value + '.', 'coach');
+        $('msg').focus();
+      } else { formMsg((data && data.error) || 'Something went wrong. Please try again.', 'bad'); }
+    } catch (err) { formMsg(failText(err), 'bad'); }
+    finally { clearTimeout(slow); busy(false); $('go').textContent = 'Get my plan'; }
+  });
+
+  // ---- ongoing chat ----
+  function failText(err) {
+    return err && err.name === 'AbortError'
+      ? 'This is taking too long. The free AI may be busy. Please try again in a moment.'
+      : 'Could not reach Health Coach. Check your internet and try again.';
+  }
+  function formMsg(text, kind) {
+    const box = $('formMsg'); box.textContent = text || ''; box.className = 'formmsg ' + (kind || 'info'); box.hidden = !text;
+  }
+  async function run(payload, onOk) {
+    busy(true); const wait = add('…', 'coach wait');
+    try {
+      const data = await call(payload); wait.remove();
+      if (data && data.ok) onOk(data); else add((data && data.error) || 'Something went wrong.', 'err');
+    } catch (err) { wait.remove(); add(failText(err), 'err'); }
+    finally { busy(false); $('msg').focus(); }
+  }
+  $('chatForm').addEventListener('submit', function (e) {
+    e.preventDefault(); const text = $('msg').value.trim(); if (!text) return;
+    $('msg').value = ''; add(text, 'me');
+    run(Object.assign(payloadBase(), { action: 'chat', message: text }), function (d) { add(d.reply, 'coach'); });
+  });
+  $('reportBtn').addEventListener('click', function () {
+    run(Object.assign(payloadBase(), { action: 'report' }), function (d) { add('Progress report\n' + d.report, 'report'); });
+  });
+  $('restartBtn').addEventListener('click', function () {
+    $('chatWrap').style.display = 'none'; $('form').style.display = 'block'; $('chat').textContent = '';
+  });
+
+  // ===== MEAL PLAN WINDOW =====
+  // Shows the coach's starter plan in a big, clear window so a whole room can read it.
+  // It only reads the plan text the back end already returns, so Code.gs does not change.
+  (function () {
+    var lastPlan = null, fs = 1.05, opener = null;
+    var KEYS = { 'daily routine': 'routine', 'protein': 'protein', 'food': 'foods', 'foods': 'foods',
+      'meal': 'foods', 'meals': 'foods', 'exercise': 'exercise', 'exercises': 'exercise', 'motivation': 'motivation' };
+    var win = $('mealWin'), body = $('mwBody');
+
+    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+    function clean(s) { return String(s).replace(/\*\*|__|`/g, '').replace(/^#+\s*/, '').replace(/\s+/g, ' ').trim(); }
+    function isItem(l) { return /^\s*(?:[-*•]\s+|\d+[.)]\s+)/.test(l); }
+    function unmark(l) { return l.replace(/^\s*(?:[-*•]\s+|\d+[.)]\s+)/, ''); }
+    function lines(b) { return String(b || '').split('\n').filter(function (l) { return l.trim() !== ''; }); }
+    function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+    // Split the plan text at the headings the coach was asked to use.
+    function parsePlan(text) {
+      var t = String(text || '').replace(/\r/g, '');
+      var re = /^[ \t]*(?:#{1,4}[ \t]*|[-*•][ \t]+(?=\*\*)|\d+[.)][ \t]*)?\**[ \t]*(daily routine|protein|foods?|meals?|exercises?|motivation)\b[ \t]*(?:\([^)\n]*\))?[ \t]*\**[ \t]*(?:[:\u2013\u2014-]+\**[ \t]*|$)/gim;
+      var hits = [], m;
+      while ((m = re.exec(t)) !== null) hits.push({ key: KEYS[m[1].toLowerCase()], start: m.index, end: re.lastIndex });
+      var parts = hits.map(function (h, i) {
+        return { key: h.key, body: t.slice(h.end, i + 1 < hits.length ? hits[i + 1].start : t.length) };
+      });
+      var notes = [];
+      parts.forEach(function (p) {            // pull out "(Sample answer from practice mode.)" style notes
+        p.body = lines(p.body).filter(function (l) {
+          if (/^\s*\(.*\)\s*$/.test(l)) { notes.push(clean(l)); return false; } return true;
+        }).join('\n');
+      });
+      var secs = {};
+      var last = parts[parts.length - 1];
+      if (last && last.key !== 'motivation') {  // the final un-bulleted line is usually the one line of motivation
+        var ls = lines(last.body);
+        if (ls.length >= 2 && !isItem(ls[ls.length - 1])) { secs.motivation = clean(ls.pop()); last.body = ls.join('\n'); }
+      }
+      parts.forEach(function (p) {
+        if (p.key === 'motivation') { if (!secs.motivation) secs.motivation = clean(lines(p.body).join(' ')); }
+        else if (secs[p.key] === undefined) secs[p.key] = p.body;
+      });
+      return { secs: secs, notes: notes };
+    }
+
+    function items(b, split) {
+      var out = lines(b).map(function (l) { return clean(unmark(l)); }).filter(Boolean);
+      if (split && out.length === 1) {
+        var one = out[0], pieces = one.split(/;\s*/);
+        if (pieces.length < 2 && (one.match(/,\s/g) || []).length >= 2 && one.length < 280) pieces = one.split(/,\s*(?:and\s+)?/);
+        out = pieces.map(function (p) { return cap(p.replace(/[.\s]+$/, '').trim()); }).filter(Boolean);
+      }
+      return out;
+    }
+
+    function card(title, cls) { var c = el('section', 'mw-card' + (cls ? ' ' + cls : '')); c.appendChild(el('h3', '', title)); return c; }
+    function list(arr, tag, cls) { var u = el(tag, cls); arr.forEach(function (x) { u.appendChild(el('li', '', x)); }); return u; }
+    function catColour(cat) {
+      cat = String(cat || '').toLowerCase();
+      if (cat.indexOf('under') === 0) return 'var(--under)';
+      if (cat.indexOf('normal') === 0) return 'var(--normal)';
+      if (cat.indexOf('over') === 0) return 'var(--over)';
+      if (cat.indexOf('obese') === 0) return 'var(--obese)';
+      return 'var(--dim)';
+    }
+
+    function render(d) {
+      body.textContent = '';
+      $('mwTitle').textContent = 'Meal plan' + (d.name ? ' · ' + d.name : '');
+      var col = catColour(d.category);
+
+      // summary strip
+      var sum = el('div', 'mw-sum'), bmi = el('div', 'mw-bmi', d.bmi !== undefined && d.bmi !== null ? String(d.bmi) : '--');
+      bmi.style.background = col; sum.appendChild(bmi);
+      var info = el('div'), h = el('h2', '', (d.name || 'Your') + (d.name ? '’s starter plan' : ' starter plan'));
+      if (d.category) { var chip = el('span', 'mw-chip', d.category); chip.style.background = col; h.appendChild(chip); }
+      info.appendChild(h);
+      var sub = [];
+      if (d.healthy) sub.push('Healthy range for your height: ' + d.healthy);
+      if (d.goal) sub.push('Goal: ' + d.goal);
+      info.appendChild(el('p', '', sub.join('  ·  ') || 'BMI is a rough screen, not a diagnosis.'));
+      sum.appendChild(info); body.appendChild(sum);
+
+      var parsed = parsePlan(d.plan), s = parsed.secs;
+      var known = ['routine', 'protein', 'foods', 'exercise'].filter(function (k) { return s[k] && s[k].trim(); });
+      var grid = el('div', 'mw-grid');
+
+      if (known.length < 2) {                         // unknown layout: show the text as it came
+        var raw = card('Your plan', 'wide'); raw.appendChild(el('p', 'lead', String(d.plan || ''))); raw.lastChild.style.whiteSpace = 'pre-wrap';
+        grid.appendChild(raw);
+      } else {
+        if (s.foods) {
+          var meals = card('Meal ideas', 'wide'), wrap = el('div', 'mw-meals');
+          items(s.foods, true).forEach(function (txt, i) {
+            var lm = /^(breakfast|lunch|dinner|snacks?|supper|suhoor|iftar)\b\s*[:\u2013\u2014-]\s*(.*)$/i.exec(txt);
+            var m = el('div', 'mw-meal');
+            m.appendChild(el('span', 'mw-tag', lm ? cap(lm[1].toLowerCase()) : 'Idea ' + (i + 1)));
+            m.appendChild(el('p', '', lm ? cap(lm[2]) : txt)); wrap.appendChild(m);
+          });
+          meals.appendChild(wrap); grid.appendChild(meals);
+        }
+        if (s.protein) { var pc = card('Protein', 'c-violet'), pi = items(s.protein, false);
+          var pl = lines(s.protein), firstPlain = pl.length > 1 && !isItem(pl[0]) && pl.slice(1).every(isItem);
+          if (pi.length === 1) pc.appendChild(el('p', 'lead', pi[0]));
+          else if (firstPlain) { pc.appendChild(el('p', 'lead', pi[0])); pc.appendChild(list(pi.slice(1), 'ul')); }
+          else pc.appendChild(list(pi, 'ul'));
+          grid.appendChild(pc); }
+        if (s.routine) { var rc = card('Daily routine', 'c-teal'); rc.appendChild(list(items(s.routine, true), 'ol', 'mw-steps')); grid.appendChild(rc); }
+        if (s.exercise) { var ec = card('Exercise', 'c-amber'); ec.appendChild(list(items(s.exercise, true), 'ul')); grid.appendChild(ec); }
+      }
+      body.appendChild(grid);
+      if (s.motivation) body.appendChild(el('div', 'mw-mot', s.motivation));
+
+      var foot = el('div', 'mw-foot');
+      foot.appendChild(el('div', '', 'General wellness education, not medical advice. BMI is a rough screen, not a diagnosis; teens use age-and-sex charts.' + (parsed.notes.length ? '  (' + parsed.notes.join(' ') + ')' : '')));
+      var det = el('details'); det.appendChild(el('summary', '', 'Show the full text from the coach')); det.appendChild(el('pre', '', String(d.plan || '')));
+      foot.appendChild(det); body.appendChild(foot);
+    }
+
+    function open() { opener = document.activeElement; win.hidden = false; document.body.style.overflow = 'hidden'; body.style.fontSize = fs + 'rem'; body.scrollTop = 0; body.focus(); }
+    function close() { win.hidden = true; document.body.style.overflow = ''; if (opener && opener.focus) opener.focus(); }
+    function size(delta) { fs = Math.max(.85, Math.min(2.1, fs + delta)); body.style.fontSize = fs + 'rem'; }
+
+    window.showMealPlan = function (d) {
+      try { lastPlan = d; render(d); open(); } catch (err) { if (window.console) console.error(err); }
+    };
+    $('mealBtn').addEventListener('click', function () { if (lastPlan) { render(lastPlan); open(); } });
+    $('mwClose').addEventListener('click', close);
+    $('mwBig').addEventListener('click', function () { size(.15); });
+    $('mwSmall').addEventListener('click', function () { size(-.15); });
+    $('mwPrint').addEventListener('click', function () { try { window.print(); } catch (e) { } });
+    win.addEventListener('click', function (e) { if (e.target === win) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !win.hidden) close(); });
+  })();
+</script>
+</body>
+</html>
